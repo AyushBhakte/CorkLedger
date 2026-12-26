@@ -1,0 +1,105 @@
+package com.wineshop.dto.request;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+
+public class ProductRequest {
+
+    @NotNull(message = "Brand is required.")
+    private Long brandId;
+
+    @NotBlank(message = "Product name is required.")
+    @Size(max = 150)
+    private String name;
+
+    @NotBlank(message = "Category is required.")
+    @Size(max = 50)
+    private String category;
+
+    @NotNull(message = "Bottle volume (ml) is required.")
+    @Positive(message = "Bottle volume must be greater than 0.")
+    private Integer volumeMl;
+
+    @Size(max = 50)
+    private String eanBarcode;
+
+    @NotNull(message = "Purchase price is required.")
+    @DecimalMin(value = "0.00", message = "Purchase price cannot be negative.")
+    private BigDecimal purchasePrice;
+
+    @NotNull(message = "MRP selling price is required.")
+    @DecimalMin(value = "0.01", message = "MRP selling price must be greater than 0.")
+    private BigDecimal mrpPrice;
+
+    @Min(value = 0, message = "Low-stock threshold cannot be negative.")
+    private Integer lowStockThreshold;
+
+    public Long getBrandId() {
+        return brandId;
+    }
+
+    public void setBrandId(Long brandId) {
+        this.brandId = brandId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public Integer getVolumeMl() {
+        return volumeMl;
+    }
+
+    public void setVolumeMl(Integer volumeMl) {
+        this.volumeMl = volumeMl;
+    }
+
+    public String getEanBarcode() {
+        return eanBarcode;
+    }
+
+    public void setEanBarcode(String eanBarcode) {
+        this.eanBarcode = eanBarcode;
+    }
+
+    public BigDecimal getPurchasePrice() {
+        return purchasePrice;
+    }
+
+    public void setPurchasePrice(BigDecimal purchasePrice) {
+        this.purchasePrice = purchasePrice;
+    }
+
+    public BigDecimal getMrpPrice() {
+        return mrpPrice;
+    }
+
+    public void setMrpPrice(BigDecimal mrpPrice) {
+        this.mrpPrice = mrpPrice;
+    }
+
+    public Integer getLowStockThreshold() {
+        return lowStockThreshold;
+    }
+
+    public void setLowStockThreshold(Integer lowStockThreshold) {
+        this.lowStockThreshold = lowStockThreshold;
+    }
+}

@@ -1,0 +1,8 @@
+.tools/
+**/target/
+**/node_modules/
+**/dist/
+backend/src/main/resources/application-dev.properties
+backend/src/main/resources/application-prod.properties
+.env
+*.log

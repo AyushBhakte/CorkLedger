@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+src/main/resources/application-dev.properties
+src/main/resources/application-prod.properties
+.env
+*.log

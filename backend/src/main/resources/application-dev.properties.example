@@ -1,0 +1,17 @@
+# Copy this file to application-dev.properties and set your real MySQL password.
+# NEVER commit application-dev.properties to Git.
+
+DB_USERNAME=root
+DB_PASSWORD=your_mysql_password_here
+
+# At least 32 characters for HS256 JWT signing
+JWT_SECRET=change-this-to-a-strong-random-secret-key-at-least-32-chars
+
+# Initial Admin account (created automatically on first startup if no ADMIN exists)
+SEED_ADMIN_EMAIL=admin@wineshop.local
+SEED_ADMIN_PASSWORD=ChangeMe@123
+
+# Recovery code used on the Login -> Forgot Password screen for Admin password reset
+ADMIN_RECOVERY_CODE=replace-with-your-private-recovery-code
+
+spring.jpa.show-sql=true

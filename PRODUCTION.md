@@ -30,7 +30,17 @@ npm ci
 npm run build
 ```
 
-## 4. Option A — Deploy Frontend on Vercel + Backend on Render/Railway/Fly.io
+## 4. Portfolio Demo Mode (₹0 Vercel Only — No Backend or DB Needed)
+
+To showcase the app on Vercel without paying for a database or backend host, import the repo in Vercel with **Root Directory: `frontend`** and set **one** environment variable:
+
+```text
+VITE_DEMO_MODE=true
+```
+
+This enables `frontend/src/api/demoAdapter.js` (isolated browser `localStorage` data, pre-seeded brands/bottles/invoices, printable teal receipts, CSV report export, and real in-browser ZXing QR stickers). To switch to the real Spring Boot + MySQL backend later, set `VITE_DEMO_MODE=false` and `VITE_API_URL=https://<your-backend-domain>/api` and redeploy.
+
+## 5. Option A — Deploy Frontend on Vercel + Backend on Render/Railway/Fly.io
 
 > **Important:** Vercel hosts the **React/Vite frontend** (`frontend/`) only. It cannot run a persistent **Spring Boot Java 21** server or **MySQL 8** database, so host the backend + MySQL separately and connect them via `VITE_API_URL`.
 
@@ -44,7 +54,7 @@ npm run build
    - Add Environment Variable **`VITE_API_URL=https://<your-backend-domain>/api`**.
    - Deploy! (Camera QR scanning works automatically on Vercel's HTTPS URL.)
 
-## 5. Option B — Serve Both Behind Your Own HTTPS Reverse Proxy
+## 6. Option B — Serve Both Behind Your Own HTTPS Reverse Proxy
 
 Run the backend JAR as an auto-restarting service and place Nginx, Caddy, or IIS with HTTPS in front:
 - Serve `frontend/dist/` and rewrite unknown SPA routes to `index.html`.
@@ -61,13 +71,13 @@ X-Content-Type-Options: nosniff
 
 After enabling CSP, test the **camera QR scanner** (requires HTTPS or `localhost`) and **PDF/Excel exports**.
 
-## 6. Operate & Verify
+## 7. Operate & Verify
 
 - Back up MySQL (`wine_shop_db`) daily and test restoring a backup periodically.
 - Monitor `GET /api/health` (`200` with `"database":"UP"` = healthy; `503` = DB down).
 - Run `node tests/smoke-test.mjs` against the deployed backend (with `BASE_URL=https://your-domain`) to verify auth, CORS, headers, and rate limiting.
 
-## 7. Known Limits for Future Iterations
+## 8. Known Limits for Future Iterations
 
 - The JWT is stored in browser `localStorage`; migrating to `HttpOnly; Secure; SameSite` cookies would further reduce XSS risk.
 - Login rate limiting is counted in memory per server instance and resets on restart.

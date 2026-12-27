@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useShop } from '../context/ShopContext';
 import { useToast } from '../context/ToastContext';
 import { GiantName } from '../components/motion';
-import api, { getErrorMessage } from '../api/client';
+import api, { getErrorMessage, IS_DEMO_MODE } from '../api/client';
 
 // Loaded only here, so the 3D library never slows down the billing screens.
 const Bottles3D = lazy(() => import('../components/Bottles3D'));
@@ -216,6 +216,51 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                 : 'Sign In to Seller Panel'}
             </button>
           </form>
+
+          {IS_DEMO_MODE && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+                fontSize: 12.5,
+              }}
+            >
+              <div style={{ fontWeight: 700, color: 'var(--accent)', marginBottom: 6 }}>
+                Portfolio Demo Mode (browser storage)
+              </div>
+              <div style={{ color: 'var(--text-secondary)', marginBottom: 8, lineHeight: 1.5 }}>
+                {isAdminPanel
+                  ? 'Admin: admin@wineshop.local / Admin@12345'
+                  : 'Seller: seller@wineshop.local / Seller@123'}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setEmail(isAdminPanel ? 'admin@wineshop.local' : 'seller@wineshop.local');
+                    setPassword(isAdminPanel ? 'Admin@12345' : 'Seller@123');
+                  }}
+                >
+                  Fill Demo Login
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={async () => {
+                    const mod = await import('../api/demoAdapter');
+                    mod.resetDemoData();
+                    toast.success('Demo sample data reset.');
+                  }}
+                >
+                  Reset Data
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

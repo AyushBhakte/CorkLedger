@@ -1,11 +1,19 @@
 import axios from 'axios';
 
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 20000,
 });
 
-api.interceptors.request.use((config) => {
+const demoReadyPromise = IS_DEMO_MODE ? import('./demoAdapter') : null;
+
+api.interceptors.request.use(async (config) => {
+  if (IS_DEMO_MODE) {
+    const mod = await demoReadyPromise;
+    config.adapter = mod.demoAdapter;
+  }
   const token = localStorage.getItem('ws_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -50,13 +58,17 @@ export async function downloadAuthorizedFile(url, filename, openInTab = false) {
     throw err;
   }
   const blobUrl = URL.createObjectURL(res.data);
-  if (openInTab) {
+  const effectiveOpen = openInTab || res.data?.type?.includes('text/html');
+  const effectiveName = res.data?.type?.includes('text/csv')
+    ? filename.replace(/\.xlsx$/i, '.csv')
+    : filename;
+  if (effectiveOpen) {
     window.open(blobUrl, '_blank', 'noopener,noreferrer');
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   } else {
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = filename;
+    link.download = effectiveName;
     document.body.appendChild(link);
     link.click();
     link.remove();

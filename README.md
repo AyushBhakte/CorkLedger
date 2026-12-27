@@ -71,6 +71,8 @@ Fill in:
 
 For production server setup (HTTPS, reverse proxy, `SPRING_PROFILES_ACTIVE=prod`, backups, headers), see [`PRODUCTION.md`](PRODUCTION.md).
 
+> **Portfolio Demo Mode (Vercel ₹0, No Backend Needed):** Deploy `frontend/` on Vercel with environment variable `VITE_DEMO_MODE=true`. Uses an isolated `localStorage` adapter (`frontend/src/api/demoAdapter.js`) with sample Indian brands, bottles, QR stickers, invoices, charts, and printable teal receipts. Switch back to the real Spring Boot + MySQL backend anytime by setting `VITE_DEMO_MODE=false` and `VITE_API_URL=https://<your-backend-domain>/api`.
+
 ---
 
 ## Testing & Verification

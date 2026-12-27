@@ -119,7 +119,7 @@ export default function AdminReportsPage() {
         )}
       </div>
 
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(180px, 1fr))' }}>
+      <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label">Invoices in Range</div>
           <div className="kpi-value">{sales.length}</div>

@@ -21,8 +21,11 @@ import java.time.format.DateTimeFormatter;
 public final class PdfReceiptGenerator {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy hh:mm a");
-    private static final Color WINE = new Color(107, 29, 47);
-    private static final Color LIGHT_BG = new Color(247, 244, 242);
+    private static final Color BRAND_TEAL = new Color(15, 118, 110);    // #0f766e
+    private static final Color LIGHT_BG = new Color(245, 247, 240);     // #f5f7f0
+    private static final Color ROW_BORDER = new Color(221, 226, 211);   // #dde2d3
+    private static final Color TEXT_DARK = new Color(29, 38, 24);       // #1d2618
+    private static final Color TEXT_MUTED = new Color(77, 89, 69);      // #4d5945
 
     private PdfReceiptGenerator() {
     }
@@ -34,12 +37,12 @@ public final class PdfReceiptGenerator {
             PdfWriter.getInstance(doc, out);
             doc.open();
 
-            Font titleFont = new Font(Font.HELVETICA, 15, Font.BOLD, WINE);
-            Font subFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, Color.DARK_GRAY);
-            Font labelFont = new Font(Font.HELVETICA, 8.5f, Font.BOLD, Color.BLACK);
-            Font valueFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, Color.BLACK);
+            Font titleFont = new Font(Font.HELVETICA, 15, Font.BOLD, BRAND_TEAL);
+            Font subFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, TEXT_MUTED);
+            Font labelFont = new Font(Font.HELVETICA, 8.5f, Font.BOLD, TEXT_DARK);
+            Font valueFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, TEXT_DARK);
             Font tableHeadFont = new Font(Font.HELVETICA, 8f, Font.BOLD, Color.WHITE);
-            Font totalFont = new Font(Font.HELVETICA, 11f, Font.BOLD, WINE);
+            Font totalFont = new Font(Font.HELVETICA, 11f, Font.BOLD, BRAND_TEAL);
 
             // Header
             Paragraph shopName = new Paragraph(settings.getShopName(), titleFont);
@@ -93,7 +96,7 @@ public final class PdfReceiptGenerator {
             String[] headers = {"#", "Item & QR", "Vol", "MRP (Rs.)"};
             for (int i = 0; i < headers.length; i++) {
                 PdfPCell c = new PdfPCell(new Phrase(headers[i], tableHeadFont));
-                c.setBackgroundColor(WINE);
+                c.setBackgroundColor(BRAND_TEAL);
                 c.setPadding(6);
                 c.setBorder(Rectangle.NO_BORDER);
                 c.setHorizontalAlignment(i == 3 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
@@ -137,12 +140,14 @@ public final class PdfReceiptGenerator {
 
             PdfPCell grandLabel = new PdfPCell(new Phrase("NET PAYABLE (MRP):", totalFont));
             grandLabel.setBorder(Rectangle.TOP);
+            grandLabel.setBorderColor(BRAND_TEAL);
             grandLabel.setPaddingTop(6);
             grandLabel.setHorizontalAlignment(Element.ALIGN_RIGHT);
             totals.addCell(grandLabel);
 
             PdfPCell grandVal = new PdfPCell(new Phrase("Rs. " + formatAmount(sale.getTotalMrpAmount()), totalFont));
             grandVal.setBorder(Rectangle.TOP);
+            grandVal.setBorderColor(BRAND_TEAL);
             grandVal.setPaddingTop(6);
             grandVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
             totals.addCell(grandVal);
@@ -172,7 +177,7 @@ public final class PdfReceiptGenerator {
         PdfPCell c = new PdfPCell(new Phrase(text, font));
         c.setBackgroundColor(bg);
         c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColor(new Color(225, 220, 218));
+        c.setBorderColor(ROW_BORDER);
         c.setPadding(5);
         c.setHorizontalAlignment(align);
         return c;

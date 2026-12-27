@@ -157,6 +157,9 @@ public class BottleService {
         if (bottle.getStatus() != BottleStatus.AVAILABLE) {
             throw new ConflictException("Only AVAILABLE bottles can be marked as damaged. Current status: " + bottle.getStatus());
         }
+        if (note != null && note.length() > 255) {
+            throw new BadRequestException("Note must be at most 255 characters.");
+        }
         User admin = findUserOrThrow(adminUserId);
         bottle.setStatus(BottleStatus.DAMAGED);
         bottleRepository.save(bottle);

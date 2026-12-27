@@ -187,6 +187,19 @@ public class SaleService {
                 .toList();
     }
 
+    /** Dashboard figures, without loading the seller's whole sales history. */
+    @Transactional(readOnly = true)
+    public List<SaleResponse> recentSales(Long sellerId) {
+        return saleRepository.findTop8BySellerIdOrderByCreatedAtDescIdDesc(sellerId).stream()
+                .map(s -> SaleResponse.fromEntity(s, false))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countSales(Long sellerId, LocalDateTime from, LocalDateTime to) {
+        return saleRepository.countBySellerIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(sellerId, from, to);
+    }
+
     @Transactional(readOnly = true)
     public SaleResponse getSaleForAdmin(Long saleId) {
         Sale sale = saleRepository.findByIdWithFullDetails(saleId)

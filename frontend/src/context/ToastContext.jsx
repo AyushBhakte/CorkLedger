@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 
 const ToastContext = createContext(null);
@@ -19,14 +19,18 @@ export function ToastProvider({ children }) {
     [dismiss]
   );
 
+  // Keep this object stable: pages list `toast` as an effect dependency.
+  const api = useMemo(
+    () => ({
+      success: (msg) => push(msg, 'success'),
+      error: (msg) => push(msg, 'error'),
+      warning: (msg) => push(msg, 'warning'),
+    }),
+    [push]
+  );
+
   return (
-    <ToastContext.Provider
-      value={{
-        success: (msg) => push(msg, 'success'),
-        error: (msg) => push(msg, 'error'),
-        warning: (msg) => push(msg, 'warning'),
-      }}
-    >
+    <ToastContext.Provider value={api}>
       {children}
       <div className="toast-container">
         {toasts.map((t) => (

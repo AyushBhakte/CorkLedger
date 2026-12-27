@@ -60,13 +60,13 @@ class WineShopApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("email", "nobody@test.local", "password", "AdminPass@123"))))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message", containsString("Incorrect email")));
+                .andExpect(jsonPath("$.message", is("Incorrect email or password.")));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("email", "admin@test.local", "password", "WrongPwd"))))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message", containsString("Incorrect password")));
+                .andExpect(jsonPath("$.message", is("Incorrect email or password.")));
 
         String adminToken = login("admin@test.local", "AdminPass@123", "ADMIN");
 

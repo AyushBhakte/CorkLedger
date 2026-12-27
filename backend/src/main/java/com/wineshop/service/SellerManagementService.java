@@ -12,6 +12,7 @@ import com.wineshop.repository.SaleRepository;
 import com.wineshop.repository.UserRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import com.wineshop.security.PasswordPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,7 @@ public class SellerManagementService {
         seller.setFullName(request.getFullName().trim());
         seller.setEmail(email);
         seller.setPhone(trimToNull(request.getPhone()));
+        PasswordPolicy.requireEncodable(request.getPassword());
         seller.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         seller.setRole(Role.SELLER);
         seller.setStatus(AccountStatus.ACTIVE);
@@ -78,6 +80,7 @@ public class SellerManagementService {
     @Transactional
     public void resetPassword(Long id, String newPassword) {
         User seller = findSellerOrThrow(id);
+        PasswordPolicy.requireEncodable(newPassword);
         seller.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(seller);
     }

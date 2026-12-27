@@ -60,7 +60,9 @@ export default function SellerLayout() {
         <div className="sidebar-footer">
           <div className="sidebar-user">
             <span className="sidebar-user-name">{user?.fullName}</span>
-            <span className="sidebar-user-role">Counter Staff · SELLER</span>
+            <span className="sidebar-user-role">
+              {user?.role === 'ADMIN' ? 'Owner · ADMIN' : 'Counter Staff · SELLER'}
+            </span>
           </div>
           <button type="button" className="sidebar-logout" onClick={handleLogout}>
             <LogOut size={15} />
@@ -84,7 +86,22 @@ export default function SellerLayout() {
           </div>
           <span className="badge badge-neutral">Read-Only Stock · MRP Billing</span>
         </header>
-        <main className="page-content">
+        <main key={location.pathname} className="page-content page-enter">
+          {user?.role === 'ADMIN' && (
+            <div className="notice notice-warning" style={{ marginBottom: 16, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <span>
+                You are signed in as <strong>{user.fullName} (ADMIN)</strong>. Sales billed here are recorded under <strong>{user.fullName}</strong>.
+              </span>
+              <div className="btn-group">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/admin')}>
+                  Back to Admin Panel
+                </button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={handleLogout}>
+                  Sign Out for Seller Login
+                </button>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

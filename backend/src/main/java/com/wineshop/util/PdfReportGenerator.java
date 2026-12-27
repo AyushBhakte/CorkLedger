@@ -22,8 +22,11 @@ import java.util.List;
 
 public final class PdfReportGenerator {
 
-    private static final Color WINE = new Color(107, 29, 47);
-    private static final Color LIGHT = new Color(247, 244, 242);
+    private static final Color BRAND_TEAL = new Color(15, 118, 110);    // #0f766e
+    private static final Color LIGHT = new Color(245, 247, 240);        // #f5f7f0
+    private static final Color ROW_BORDER = new Color(221, 226, 211);   // #dde2d3
+    private static final Color TEXT_DARK = new Color(29, 38, 24);       // #1d2618
+    private static final Color TEXT_MUTED = new Color(77, 89, 69);      // #4d5945
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy hh:mm a");
 
     private PdfReportGenerator() {
@@ -44,11 +47,11 @@ public final class PdfReportGenerator {
             PdfWriter.getInstance(doc, out);
             doc.open();
 
-            Font titleFont = new Font(Font.HELVETICA, 16, Font.BOLD, WINE);
-            Font sectionFont = new Font(Font.HELVETICA, 11, Font.BOLD, WINE);
-            Font subFont = new Font(Font.HELVETICA, 9, Font.NORMAL, Color.DARK_GRAY);
+            Font titleFont = new Font(Font.HELVETICA, 16, Font.BOLD, BRAND_TEAL);
+            Font sectionFont = new Font(Font.HELVETICA, 11, Font.BOLD, BRAND_TEAL);
+            Font subFont = new Font(Font.HELVETICA, 9, Font.NORMAL, TEXT_MUTED);
             Font headFont = new Font(Font.HELVETICA, 8.5f, Font.BOLD, Color.WHITE);
-            Font cellFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, Color.BLACK);
+            Font cellFont = new Font(Font.HELVETICA, 8.5f, Font.NORMAL, TEXT_DARK);
 
             Paragraph title = new Paragraph(settings.getShopName() + " — Sales Report", titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
@@ -132,7 +135,7 @@ public final class PdfReportGenerator {
     private static void addHeaderRow(PdfPTable table, String[] headers, Font font, int[] alignments) {
         for (int i = 0; i < headers.length; i++) {
             PdfPCell c = new PdfPCell(new Phrase(headers[i], font));
-            c.setBackgroundColor(WINE);
+            c.setBackgroundColor(BRAND_TEAL);
             c.setBorder(Rectangle.NO_BORDER);
             c.setPadding(6);
             c.setHorizontalAlignment(alignments[i]);
@@ -144,7 +147,7 @@ public final class PdfReportGenerator {
         PdfPCell c = new PdfPCell(new Phrase(text, font));
         c.setBackgroundColor(bg);
         c.setBorder(Rectangle.BOTTOM);
-        c.setBorderColor(new Color(225, 220, 218));
+        c.setBorderColor(ROW_BORDER);
         c.setPadding(5);
         c.setHorizontalAlignment(align);
         return c;

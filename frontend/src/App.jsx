@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ShopProvider } from './context/ShopContext';
 import { ToastProvider } from './context/ToastContext';
 import { LoadingSpinner } from './components/CommonUI';
+import { usePointerEffects } from './components/motion';
 import LoginPage from './pages/LoginPage';
 import AdminLayout from './layouts/AdminLayout';
 import SellerLayout from './layouts/SellerLayout';
@@ -37,6 +38,7 @@ function HomeRedirect() {
 }
 
 export default function App() {
+  usePointerEffects();
   return (
     <AuthProvider>
       <ShopProvider>

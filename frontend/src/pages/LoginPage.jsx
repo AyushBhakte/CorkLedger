@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, KeyRound, ShieldCheck, Store, UserCheck, Wine, X } from 'lucide-react';
+import { KeyRound, ShieldCheck, Store, UserCheck, Wine, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useShop } from '../context/ShopContext';
 import { useToast } from '../context/ToastContext';
+import { GiantName } from '../components/motion';
 import api, { getErrorMessage } from '../api/client';
+
+// Loaded only here, so the 3D library never slows down the billing screens.
+const Bottles3D = lazy(() => import('../components/Bottles3D'));
 
 export default function LoginPage({ defaultPanel = 'ADMIN' }) {
   const { login, logout } = useAuth();
@@ -54,7 +58,9 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
         return;
       }
       if (!isAdminPanel && profile.role === 'ADMIN') {
-        navigate('/seller', { replace: true });
+        logout();
+        setPanel('ADMIN');
+        setError('This is an Admin account (Shop Owner). Switched to Admin Panel — to record sales under a Seller\'s name, use that Seller\'s email and password on Seller Panel.');
         return;
       }
       navigate(profile.role === 'ADMIN' ? '/admin' : '/seller', { replace: true });
@@ -103,64 +109,29 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
 
   return (
     <div className="login-page">
-      <div className="login-brand-panel">
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 40 }}>
-            <div className="sidebar-brand-mark" style={{ width: 40, height: 40 }}>
-              <Wine size={22} />
-            </div>
-            <div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>{shopName}</div>
-              <div style={{ fontSize: 11, color: '#a99fa2', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                {isAdminPanel ? 'Admin Panel · Owner Access' : 'Seller Panel · Counter POS'}
-              </div>
-            </div>
-          </div>
-
-          <h1>Bottle-level QR control for retail wine &amp; spirits.</h1>
-          <p>
-            Track every physical bottle from receiving shelf to printed MRP invoice—preventing duplicate
-            registrations, double sales, and inventory drift.
-          </p>
-
-          <ul className="login-features">
-            <li>
-              <CheckCircle2 size={16} color="#d9a0ab" /> Unique QR tracking (manufacturer &amp; shop-generated stickers)
-            </li>
-            <li>
-              <CheckCircle2 size={16} color="#d9a0ab" /> Indian MRP tax-inclusive receipts &amp; PDF/Excel exports
-            </li>
-            <li>
-              <CheckCircle2 size={16} color="#d9a0ab" /> Atomic checkout preventing double-selling
-            </li>
-            <li>
-              <ShieldCheck size={16} color="#d9a0ab" /> Role-enforced Admin Panel &amp; Seller Panel access
-            </li>
-          </ul>
-        </div>
-        <div style={{ fontSize: 12, color: '#8f8588' }}>
-          Authorized retail staff only. All stock movements and invoices are audited.
-        </div>
+      <header className="login-head">
+        <strong>{shopName}</strong>
+        <span>For shop staff only</span>
+      </header>
+      <GiantName name={shopName.split(' ')[0]} />
+      <Suspense fallback={<div className="bottle-stage" />}>
+        <Bottles3D name={shopName.split(' ')[0]} />
+      </Suspense>
+      <div className="login-tag">
+        <h1>
+          Scan the bottle.
+          <br />
+          Print the bill.
+        </h1>
+        <p>Every bottle counted by its own QR code.</p>
       </div>
 
       <div className="login-form-panel">
         <div className="login-card">
-          {/* Clear Panel Selector */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 6,
-              background: '#efebe7',
-              padding: 4,
-              borderRadius: 'var(--radius-sm)',
-              marginBottom: 20,
-            }}
-          >
+          <div className="panel-switch">
             <button
               type="button"
               className={`btn btn-sm ${isAdminPanel ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ justifyContent: 'center' }}
               onClick={() => switchPanel('ADMIN')}
             >
               <ShieldCheck size={14} /> Admin Panel
@@ -168,18 +139,12 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
             <button
               type="button"
               className={`btn btn-sm ${!isAdminPanel ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ justifyContent: 'center' }}
               onClick={() => switchPanel('SELLER')}
             >
               <Store size={14} /> Seller Panel
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span className={`badge ${isAdminPanel ? 'badge-info' : 'badge-success'}`}>
-              {isAdminPanel ? 'ADMIN PANEL' : 'SELLER PANEL'}
-            </span>
-          </div>
           <h2>{isAdminPanel ? 'Admin Panel Login' : 'Seller Panel Login'}</h2>
           <p className="subtitle">
             {isAdminPanel
@@ -300,10 +265,10 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                     />
                   </div>
                   <div className="field">
-                    <label>New Password (min 6 chars) *</label>
+                    <label>New Password (min 8 chars) *</label>
                     <input
                       type="password"
-                      minLength={6}
+                      minLength={8} maxLength={72}
                       className="input"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -314,7 +279,7 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                     <label>Confirm New Password *</label>
                     <input
                       type="password"
-                      minLength={6}
+                      minLength={8} maxLength={72}
                       className="input"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

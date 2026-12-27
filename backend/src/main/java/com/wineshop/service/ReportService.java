@@ -99,11 +99,8 @@ public class ReportService {
         LocalDateTime tomorrowStart = today.plusDays(1).atStartOfDay();
         res.setTodayPersonalSales(saleRepository.sumRevenueBySellerBetween(sellerId, todayStart, tomorrowStart));
         res.setTodayPersonalBottles(saleRepository.sumBottlesBySellerBetween(sellerId, todayStart, tomorrowStart));
-        List<SaleResponse> todayList = saleService.listSales(sellerId, today, today);
-        res.setTodayPersonalTransactions(todayList.size());
-
-        List<SaleResponse> recent = saleService.listSales(sellerId, null, null);
-        res.setRecentTransactions(recent.size() > 8 ? recent.subList(0, 8) : recent);
+        res.setTodayPersonalTransactions(saleService.countSales(sellerId, todayStart, tomorrowStart));
+        res.setRecentTransactions(saleService.recentSales(sellerId));
         return res;
     }
 

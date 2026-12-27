@@ -1,13 +1,21 @@
 # Wine Shop Inventory & Billing Management System
 
-Production-style full-stack web application built with **React.js**, **Spring Boot 3.5 (Java 21 target)**, **Spring Security + JWT**, **MySQL 8**, **ZXing**, **OpenPDF**, and **Apache POI**.
+Full-stack retail inventory and POS billing web application built with **React 18 + Vite**, **Spring Boot 3.5.16 (Java 21 target)**, **Spring Security + JWT**, **MySQL 8**, **ZXing**, **OpenPDF**, and **Apache POI**.
 
-Designed specifically for real-world Indian retail wine & spirits shops:
-- **MRP Tax-Inclusive Billing (INR):** Customer always pays the exact printed MRP. Configurable inclusive tax rate back-calculates base value & included tax inside the MRP without adding extra tax on top.
+Designed for real-world Indian retail wine & spirits shops:
+- **MRP Tax-Inclusive Billing (INR):** Customer always pays the exact printed MRP. Configurable tax rate back-calculates base value and included tax inside the MRP without adding tax on top.
 - **Hybrid Unique QR Tracking:** Supports both **manufacturer/excise pre-printed QR codes** (`MANUFACTURER`) and **shop-generated printable QR sticker labels** (`SHOP_GENERATED`) for brands without QR codes.
-- **Physical Bottle Ledger (No Duplicate Stock Counter):** Inventory availability is computed directly from `bottles WHERE status = 'AVAILABLE'` to prevent inventory drift.
-- **Strict Role-Based Security:** Backend enforces `ADMIN` vs `SELLER` permissions via Spring Security + JWT (returning `401` when unauthenticated and `403` when unauthorized).
-- **Atomic Checkout & Double-Sell Prevention:** Checkout acquires `PESSIMISTIC_WRITE` row locks in MySQL, re-verifies every bottle, and commits sale, items, status updates, and stock movements in one transaction (plus a `UNIQUE` constraint on `sale_items.bottle_id`).
+- **Physical Bottle Ledger (No Duplicate Stock Counter):** Inventory counts are derived directly from `bottles WHERE status = 'AVAILABLE'` to eliminate inventory drift.
+- **Fast Monthly Restocking:** Inline `+ New Brand` / `+ New Product` modals, persistent **Brand → Product** picker, **Continuous Camera Scan**, and **Fast Restock Auto-Register**.
+- **Consistent Teal & Sage Branded Exports:** Printable PDF receipts, PDF sales reports, and 5-sheet Excel (`.xlsx`) exports all match the website's teal (`#0f766e`) and sage (`#f5f7f0`) design system.
+- **Strict Role-Based Security & Hardening:**
+  - Backend-enforced `ADMIN` vs `SELLER` RBAC (`401` unauthenticated/inactive, `403` forbidden).
+  - Brute-force **rate limiting** (`429 Too Many Requests` after 5 failed login attempts).
+  - **Strong password policy** & BCrypt hashing.
+  - Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`), strict CORS, and `ProductionSafetyCheck` (refuses unsafe `prod` startup settings).
+  - Dedicated **Admin Panel** (`/login/admin`) & **Seller Panel** (`/login/seller`) login tabs with role-mismatch switching so Admins cannot accidentally bill as Sellers without noticing, plus secure Admin recovery-code reset and owner-controlled Seller password reset.
+- **Atomic Checkout & Double-Sell Prevention:** `PESSIMISTIC_WRITE` row locks + MySQL `UNIQUE(sale_items.bottle_id)` ensure all-or-nothing transactions with zero partial deductions.
+- **Dynamic Shop Branding & Counter UX:** Shop name/details updated in **Shop Settings** immediately sync across the login screen, sidebars, browser tab, and PDF receipts. Includes **Cash Change** calculator, self-hosted fonts, `ErrorBoundary`, and subtle 3D/motion polish (`Bottles3D` with automatic image fallback).
 
 ---
 
@@ -16,19 +24,29 @@ Designed specifically for real-world Indian retail wine & spirits shops:
 ```text
 Wine Shop/
 ├── database/
-│   └── schema.sql            # MySQL 8.0 relational schema (8 tables, constraints, indexes)
-├── backend/                  # Spring Boot 3.5.6 REST API (Maven, no Lombok)
-├── frontend/                 # React 18 + Vite SPA (Admin & Seller consoles + ZXing scanner)
-├── start-backend.bat         # One-click backend launcher (Windows)
-└── start-frontend.bat        # One-click frontend launcher (Windows)
+│   └── schema.sql                   # MySQL 8.0 relational schema (8 tables, constraints, indexes)
+├── backend/                         # Spring Boot 3.5.16 REST API (Maven, no Lombok)
+│   └── src/main/resources/
+│       ├── application.properties
+│       ├── application-dev.properties.example
+│       └── application-prod.properties.example
+├── frontend/                        # React 18 + Vite SPA (Admin Console & Seller Counter)
+├── tests/
+│   ├── smoke-test.mjs               # Live read-only security & health checks (11 checks)
+│   └── load-test.mjs                # Concurrent read-only load test
+├── test-report.txt                  # Latest verified test & build summary
+├── PRODUCTION.md                    # Production deployment & hardening checklist
+├── TEST-RUNNING-APP.bat             # One-click smoke + load test runner
+├── start-backend.bat                # One-click backend launcher (port 8089)
+└── start-frontend.bat               # One-click frontend launcher (port 5173)
 ```
 
 ---
 
-## Quick Start
+## Quick Start (Local Development)
 
 ### 1. Database Setup (MySQL 8.0+)
-Run [`database/schema.sql`](database/schema.sql) in MySQL Workbench (if not already created).
+Run [`database/schema.sql`](database/schema.sql) in MySQL Workbench.
 
 ### 2. Configure Backend Secrets
 Copy:
@@ -40,52 +58,41 @@ Fill in:
 - `DB_USERNAME` (e.g. `root`)
 - `DB_PASSWORD` (your MySQL password)
 - `JWT_SECRET` (random string, 32+ characters)
-- `SEED_ADMIN_EMAIL` & `SEED_ADMIN_PASSWORD` (auto-creates the first Admin account on startup)
+- `SEED_ADMIN_EMAIL` & `SEED_ADMIN_PASSWORD` (auto-creates the first Admin account if none exists)
+- `ADMIN_RECOVERY_CODE` (private code for Admin Forgot Password reset)
 
-> **Never commit `application-dev.properties` to Git.** It is already ignored in `.gitignore`.
+> **Never commit `application-dev.properties` or `application-prod.properties` to Git.** Both are gitignored.
 
-### 3. Run Backend
-Double-click **`start-backend.bat`** (or run from terminal):
-```powershell
-cd "c:\Wine Shop\backend"
-..\.tools\apache-maven-3.9.9\bin\mvn.cmd spring-boot:run
-```
-API starts on `http://localhost:8089` (`GET /api/health` → `{"status":"UP"}`).
+### 3. Run Servers
+- Double-click **`start-backend.bat`** first (wait ~10s until `Started WineShopApplication` on port **`8089`**).
+- Double-click **`start-frontend.bat`** (opens Vite on **`http://localhost:5173`**).
+  - Admin Panel Login: `http://localhost:5173/login/admin`
+  - Seller Panel Login: `http://localhost:5173/login/seller`
 
-### 4. Run Frontend
-Double-click **`start-frontend.bat`** (or run from terminal):
-```powershell
-cd "c:\Wine Shop\frontend"
-npm run dev
-```
-Open **`http://localhost:5173`** and sign in with your seeded Admin email/password.
+For production server setup (HTTPS, reverse proxy, `SPRING_PROFILES_ACTIVE=prod`, backups, headers), see [`PRODUCTION.md`](PRODUCTION.md).
 
 ---
 
-## Running Automated Tests
+## Testing & Verification
 
-```powershell
-cd "c:\Wine Shop\backend"
-..\.tools\apache-maven-3.9.9\bin\mvn.cmd test
-```
-Tests verify:
-- Inclusive INR MRP tax math (`TaxCalculatorTest`)
-- Public health vs `401` unauthenticated vs `403` Seller-to-Admin RBAC enforcement
-- Duplicate QR rejection (`409 Conflict`: `"This bottle is already registered"`)
-- Bulk batch validation & rollback
-- Shop QR sticker PNG generation (`image/png`)
-- Atomic checkout rollback (no partial deduction when one bottle in cart is unavailable)
-- Cross-seller invoice/receipt blocking (`403 Forbidden`)
-- PDF receipt, PDF report, and Excel (`.xlsx`) export generation
-- Immediate JWT invalidation when Admin deactivates a Seller
+Full results are recorded in [`test-report.txt`](test-report.txt):
+- **Backend tests (`mvn test`):** `14/14` passed (`0` failures, `0` errors)
+- **Live smoke test (`node tests/smoke-test.mjs`):** `11/11` passed
+- **Load test (`node tests/load-test.mjs 25 10`):** `1,861` requests, `0` errors, typical latency `13–52ms` (p95 `46–93ms`)
+- **Frontend build (`npm run build`):** Passed cleanly
+- **Browser QA:** All 13 routes checked with zero console errors and zero failed `/api/*` requests
+- **Exports verified:** PDF receipt, PDF sales report, and Excel `.xlsx` all use matching `#0f766e` teal & `#f5f7f0` sage styling
 
 ---
 
 ## Key API Endpoints
 
-### Auth
-- `POST /api/auth/login` — Authenticate and receive JWT
-- `GET /api/auth/me` — Current authenticated profile
+### Public & Auth
+- `GET /api/health` — Server + MySQL database health
+- `GET /api/public/shop-info` — Shop name & address for login/branding
+- `POST /api/auth/login` — Authenticate and receive JWT (rate-limited)
+- `POST /api/auth/reset-admin-password` — Reset Admin password using `ADMIN_RECOVERY_CODE`
+- `GET /api/auth/me` — Current authenticated user profile
 
 ### Admin (`/api/admin/**` — `ROLE_ADMIN` only)
 - `GET /api/admin/dashboard`, `GET /api/admin/dashboard/charts?range=daily|weekly|monthly`
@@ -98,16 +105,16 @@ Tests verify:
 - `GET /api/admin/reports/by-brand|by-product|by-seller`, `GET /api/admin/reports/export/pdf|excel`
 - `GET|PUT /api/admin/settings`
 
-### Seller (`/api/seller/**` — `ROLE_SELLER` / `ROLE_ADMIN`)
+### Seller (`/api/seller/**` — `ROLE_SELLER` or `ROLE_ADMIN`)
 - `GET /api/seller/dashboard`
 - `GET /api/seller/settings`
 - `GET /api/seller/inventory/by-brand|by-product` (read-only, wholesale cost hidden)
 - `GET /api/seller/bottles/lookup?qr=...`
 - `POST /api/seller/sales` (atomic checkout)
-- `GET /api/seller/sales`, `GET /api/seller/sales/{id}`, `GET /api/seller/sales/{id}/receipt` (own sales only)
+- `GET /api/seller/sales`, `GET /api/seller/sales/{id}`, `GET /api/seller/sales/{id}/receipt` (Sellers restricted to own sales; Admin can access all)
 
 ---
 
-## Resume Project Description (Sample)
+## Project Description
 
-> **Wine Shop Inventory & Billing Management System** — Built a full-stack retail inventory and POS billing platform using **React.js, Spring Boot 3, Spring Security (JWT), MySQL 8, ZXing, OpenPDF, and Apache POI**. Implemented bottle-level unique QR tracking (supporting both manufacturer and shop-generated QR stickers), MRP tax-inclusive invoicing with historical price snapshots, `PESSIMISTIC_WRITE` atomic checkout preventing concurrent double-selling, role-based Admin/Seller access enforcement, audit-logged stock movements, and downloadable PDF/Excel sales reports.
+> **Wine Shop Inventory & Billing Management System** — Full-stack retail inventory and POS billing platform built with **React 18, Spring Boot 3.5, Spring Security (JWT), MySQL 8, ZXing, OpenPDF, and Apache POI**. Implemented bottle-level unique QR tracking (manufacturer and shop-generated printable stickers), continuous camera restocking, MRP tax-inclusive invoicing with historical price snapshots, `PESSIMISTIC_WRITE` atomic checkout preventing concurrent double-selling, role-based Admin/Seller access enforcement, login rate limiting, audit-logged stock movements, branded PDF/Excel reporting, and automated integration/smoke/load test suites.

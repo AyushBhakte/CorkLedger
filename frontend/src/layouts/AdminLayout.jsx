@@ -102,7 +102,7 @@ export default function AdminLayout() {
           </div>
           <span className="badge badge-neutral">INR · MRP Tax-Inclusive</span>
         </header>
-        <main className="page-content">
+        <main key={location.pathname} className="page-content page-enter">
           <Outlet />
         </main>
       </div>

@@ -1,6 +1,7 @@
 package com.wineshop.dto.request;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -30,10 +31,12 @@ public class ProductRequest {
 
     @NotNull(message = "Purchase price is required.")
     @DecimalMin(value = "0.00", message = "Purchase price cannot be negative.")
+    @Digits(integer = 8, fraction = 2, message = "Price is too large or has more than 2 decimals.")
     private BigDecimal purchasePrice;
 
     @NotNull(message = "MRP selling price is required.")
     @DecimalMin(value = "0.01", message = "MRP selling price must be greater than 0.")
+    @Digits(integer = 8, fraction = 2, message = "Price is too large or has more than 2 decimals.")
     private BigDecimal mrpPrice;
 
     @Min(value = 0, message = "Low-stock threshold cannot be negative.")

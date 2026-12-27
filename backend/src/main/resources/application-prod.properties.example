@@ -1,0 +1,5 @@
+# Used when SPRING_PROFILES_ACTIVE=prod (supply secrets via environment variables)
+app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:}
+server.forward-headers-strategy=native
+spring.datasource.hikari.leak-detection-threshold=20000
+spring.jpa.show-sql=false

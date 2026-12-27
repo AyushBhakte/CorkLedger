@@ -1,0 +1,73 @@
+# Wine Shop Inventory & Billing Management System — Test Report
+
+**Updated:** 2026-12-27 (IST)
+**Stack:** Spring Boot 3.5.16 (Java 21 target, runtime JDK 25.0.2) · React 18 + Vite 6 · MySQL 8.0.28
+
+---
+
+## 1. Automated Backend Tests (`mvn test`)
+
+**Result:** PASS — **14 / 14 passed**, 0 failures, 0 errors, 0 skipped (BUILD SUCCESS, 43.7s)
+
+| Test Class | Tests | Failures | Errors | Skipped | Covers |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `com.wineshop.security.RateLimiterTest` | 2 | 0 | 0 | 0 | Sliding-window login attempt throttling |
+| `com.wineshop.SecurityHardeningIntegrationTest` | 8 | 0 | 0 | 0 | Rate-limit 429, forged JWTs, password policy, security headers, prod safety checks |
+| `com.wineshop.util.TaxCalculatorTest` | 3 | 0 | 0 | 0 | Inclusive INR MRP back-calculation & rounding (`base + tax == mrp`) |
+| `com.wineshop.WineShopApiIntegrationTest` | 1 | 0 | 0 | 0 | Full E2E flow: Auth, RBAC 401/403, duplicate QR 409, bulk rollback, ZXing PNG stickers, atomic checkout & double-sell rollback, cross-seller 403, Admin Forgot Password recovery, PDF/Excel exports, seller deactivation JWT block |
+
+---
+
+## 2. Live Smoke Test (`node tests/smoke-test.mjs`)
+
+**Target:** `http://localhost:8089` (real MySQL 8.0.28 `wine_shop_db`, read-only)
+**Result:** PASS — **11 / 11 passed**
+
+- PASS  server and database are up (`{"database":"UP","status":"UP"}`)
+- PASS  signed-out request to `/api/admin/brands` is refused (`401`)
+- PASS  signed-out request to `/api/admin/sellers` is refused (`401`)
+- PASS  signed-out request to `/api/admin/settings` is refused (`401`)
+- PASS  signed-out request to `/api/seller/sales` is refused (`401`)
+- PASS  signed-out request to `/api/auth/me` is refused (`401`)
+- PASS  unsigned token is refused (`401`)
+- PASS  broken request gives `400` without internal details
+- PASS  unknown website is blocked (CORS)
+- PASS  security headers are present (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`)
+- PASS  password guessing is blocked after 5 tries (`429`)
+
+---
+
+## 3. Load Test (`node tests/load-test.mjs 25 10`)
+
+**Target:** `http://localhost:8089` · 25 concurrent users × 10s (read-only)
+**Result:** PASS — **1,861 requests, 0 errors**
+
+| Requests | Errors | Typical (p50) | Slowest 5% (p95) | Endpoint |
+| :---: | :---: | :---: | :---: | :--- |
+| 206 | 0 | 13 ms | 54 ms | `/api/health` |
+| 207 | 0 | 28 ms | 60 ms | `/api/admin/dashboard` |
+| 208 | 0 | 52 ms | 93 ms | `/api/admin/dashboard/charts?range=daily` |
+| 205 | 0 | 17 ms | 46 ms | `/api/admin/brands` |
+| 206 | 0 | 20 ms | 62 ms | `/api/admin/products` |
+| 207 | 0 | 22 ms | 62 ms | `/api/admin/inventory/by-product` |
+| 208 | 0 | 22 ms | 47 ms | `/api/admin/bottles` |
+| 207 | 0 | 18 ms | 50 ms | `/api/admin/sales` |
+| 207 | 0 | 24 ms | 61 ms | `/api/seller/dashboard` |
+
+---
+
+## 4. Frontend Build & Browser Route Verification
+
+- **Production build (`npm run build`):** PASS (2,321 modules transformed, 21.3s; self-hosted fonts bundled, `Bottles3D` code-split)
+- **Routes verified cleanly (0 error boundaries, 0 console errors, 0 failed `/api/*` calls):**
+  `/login/admin`, `/admin`, `/admin/brands`, `/admin/products`, `/admin/bottles`, `/admin/inventory`, `/admin/pos`, `/admin/reports`, `/admin/sellers`, `/admin/settings`, `/seller`, `/seller/inventory`, `/seller/sales`
+
+---
+
+## 5. PDF / Excel Export & Role Attribution Checks (2026-12-27)
+
+- **Excel export (`/api/admin/reports/export/excel`):** `xl/styles.xml` verified containing teal `#0F766E` (`True`), sage `#F5F7F0` (`True`), old `DARK_RED` `#800000` (`False`).
+- **PDF receipt (`/api/admin/sales/{id}/receipt`):** 12,891 bytes · teal `#0f766e` (`True`), old burgundy `#6b1d2f` (`False`).
+- **PDF sales report (`/api/admin/reports/export/pdf`):** 13,387 bytes · teal `#0f766e` (`True`), old burgundy `#6b1d2f` (`False`).
+- **Seller attribution check:** Confirmed live DB stores the exact authenticated user (`Ayush Bhakte` for Seller login, `Shop Owner` for Admin login); fixed `LoginPage.jsx` and `SellerLayout.jsx` so Admins cannot silently enter Seller Panel disguised as `SELLER`.
+- **Startup config fix:** Moved `prod` profile settings out of `application.properties` `#---` block into dedicated `application-prod.properties` (+ `.example`) so `dev` profile always binds port `8089` cleanly.

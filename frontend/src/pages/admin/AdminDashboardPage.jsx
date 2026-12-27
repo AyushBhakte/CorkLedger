@@ -21,6 +21,7 @@ import {
 } from 'recharts';
 import api, { getErrorMessage } from '../../api/client';
 import { LoadingSpinner } from '../../components/CommonUI';
+import { CountUp } from '../../components/motion';
 import { formatINR } from '../../utils/format';
 import { useToast } from '../../context/ToastContext';
 
@@ -57,21 +58,21 @@ export default function AdminDashboardPage() {
     { label: 'Total Physical Bottles', value: stats.totalPhysicalBottles, icon: Boxes, sub: `${stats.totalBottlesDamaged} damaged` },
     { label: 'Currently Available', value: stats.totalBottlesAvailable, icon: Boxes },
     { label: 'Total Bottles Sold', value: stats.totalBottlesSold, icon: ShoppingBag },
-    { label: "Today's Sales (MRP)", value: formatINR(stats.todaySales), icon: IndianRupee, sub: `${stats.todayBottlesSold} bottles` },
-    { label: 'Monthly Sales (MRP)', value: formatINR(stats.monthlySales), icon: TrendingUp, sub: `${stats.monthlyBottlesSold} bottles` },
-    { label: 'Total Revenue (MRP)', value: formatINR(stats.totalRevenue), icon: BarChart3 },
+    { label: "Today's Sales (MRP)", value: stats.todaySales, money: true, tone: 'accent', icon: IndianRupee, sub: `${stats.todayBottlesSold} bottles` },
+    { label: 'Monthly Sales (MRP)', value: stats.monthlySales, money: true, icon: TrendingUp, sub: `${stats.monthlyBottlesSold} bottles` },
+    { label: 'Total Revenue (MRP)', value: stats.totalRevenue, money: true, tone: 'accent wide', icon: BarChart3 },
     {
       label: 'Low-Stock Alerts',
       value: stats.lowStockCount,
       icon: AlertTriangle,
-      alert: stats.lowStockCount > 0,
+      tone: 'ink',
       sub: stats.lowStockCount > 0 ? 'Needs restocking' : 'All stocked',
     },
   ];
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header big">
         <div>
           <h2>Shop Overview</h2>
           <p>Live inventory counts derived from physical QR-coded bottles and MRP sales.</p>
@@ -86,23 +87,25 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="kpi-grid">
-        {kpis.map((k) => {
+      <div className="kpi-grid bento">
+        {kpis.map((k, index) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className={`kpi-card ${k.alert ? 'alert' : ''}`}>
+            <div key={k.label} className={`kpi-card ${k.tone || ''}`} style={{ '--i': index }}>
               <div className="kpi-label">
                 <span>{k.label}</span>
                 <Icon size={15} />
               </div>
-              <div className="kpi-value">{k.value}</div>
+              <div className="kpi-value">
+                <CountUp value={k.value} format={k.money ? formatINR : undefined} />
+              </div>
               {k.sub && <div className="kpi-sub">{k.sub}</div>}
             </div>
           );
         })}
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: '1.6fr 1fr' }}>
+      <div className="grid-2 grid-chart">
         <div className="card">
           <div className="card-header">
             <h3 className="card-title">Sales Revenue (MRP)</h3>
@@ -122,14 +125,20 @@ export default function AdminDashboardPage() {
           <div style={{ width: '100%', height: 290 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#eee8e3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b6264' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b6264' }} />
+                <defs>
+                  <linearGradient id="barFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#4cc79a" />
+                    <stop offset="1" stopColor="#0f766e" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#dfe4d6" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#54604e' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#54604e' }} />
                 <Tooltip
                   formatter={(value) => [formatINR(value), 'Revenue']}
-                  contentStyle={{ borderRadius: 6, border: '1px solid #e4ddd7', fontSize: 12.5 }}
+                  contentStyle={{ borderRadius: 6, border: '1px solid #dde2d3', fontSize: 12.5 }}
                 />
-                <Bar dataKey="revenue" fill="#6b1d2f" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="revenue" fill="url(#barFill)" radius={[12, 12, 12, 12]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

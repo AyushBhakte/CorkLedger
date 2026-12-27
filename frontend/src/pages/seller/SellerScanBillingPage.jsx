@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Camera, CheckCircle2, Printer, Trash2 } from 'lucide-react';
+import { Camera, Printer, Trash2 } from 'lucide-react';
 import api, { downloadAuthorizedFile, getErrorMessage } from '../../api/client';
+import { CountUp, SaleBurst } from '../../components/motion';
+import CashChange from '../../components/CashChange';
 import QrScannerModal from '../../components/QrScannerModal';
 import { useToast } from '../../context/ToastContext';
 import { formatINR } from '../../utils/format';
@@ -17,6 +19,8 @@ export default function SellerScanBillingPage() {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [checkingOut, setCheckingOut] = useState(false);
   const [completedSale, setCompletedSale] = useState(null);
+  const [cashReceived, setCashReceived] = useState('');
+  const [lastChange, setLastChange] = useState(null);
 
   useEffect(() => {
     api.get('/seller/settings').then((res) => setSettings(res.data)).catch(() => {});
@@ -66,6 +70,7 @@ export default function SellerScanBillingPage() {
 
   const completeSale = async () => {
     if (cart.length === 0) return;
+    const change = paymentMethod === 'CASH' && Number(cashReceived) >= totalMrp ? Number(cashReceived) - totalMrp : null;
     setCheckingOut(true);
     setLookupError('');
     try {
@@ -74,7 +79,9 @@ export default function SellerScanBillingPage() {
         paymentMethod,
       });
       setCompletedSale(res.data);
+      setLastChange(change);
       setCart([]);
+      setCashReceived('');
       toast.success(`Invoice ${res.data.invoiceNumber} completed!`);
     } catch (err) {
       const msg = getErrorMessage(err, 'Checkout failed. No stock was deducted.');
@@ -133,9 +140,9 @@ export default function SellerScanBillingPage() {
           </div>
 
           {completedSale && (
-            <div className="card" style={{ borderColor: '#bfe0cd', background: '#f8fdf9' }}>
+            <div className="card sale-done">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--success)', fontWeight: 700, marginBottom: 8 }}>
-                <CheckCircle2 size={18} /> Sale Completed — {completedSale.invoiceNumber}
+                <SaleBurst /> Sale Completed — {completedSale.invoiceNumber}
               </div>
               <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginBottom: 12 }}>
                 {completedSale.totalBottles} bottle(s) marked SOLD · Total Paid:{' '}
@@ -144,6 +151,11 @@ export default function SellerScanBillingPage() {
                 </strong>{' '}
                 ({completedSale.paymentMethod})
               </div>
+              {lastChange !== null && lastChange > 0 && (
+                <div className="change-line">
+                  Return to customer: <strong className="tabular">{formatINR(lastChange)}</strong>
+                </div>
+              )}
               <button
                 type="button"
                 className="btn btn-primary"
@@ -159,7 +171,10 @@ export default function SellerScanBillingPage() {
           <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 className="card-title">Billing Cart ({cart.length})</h3>
             {cart.length > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCart([])}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => {
+                setCart([]);
+                setCashReceived('');
+              }}>
                 Clear Cart
               </button>
             )}
@@ -183,7 +198,7 @@ export default function SellerScanBillingPage() {
                   </tr>
                 ) : (
                   cart.map((b) => (
-                    <tr key={b.qrCode}>
+                    <tr key={b.qrCode} className="row-new">
                       <td>
                         <div style={{ fontWeight: 600 }}>{b.brandName} — {b.productName}</div>
                         <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
@@ -232,7 +247,9 @@ export default function SellerScanBillingPage() {
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18, fontWeight: 700, paddingTop: 8, borderTop: '1px solid var(--border)', marginBottom: 14 }}>
               <span>Payable (MRP)</span>
-              <span className="tabular" style={{ color: 'var(--accent)' }}>{formatINR(totalMrp)}</span>
+              <span className="tabular" style={{ color: 'var(--accent)' }}>
+                <CountUp value={totalMrp} format={formatINR} duration={450} />
+              </span>
             </div>
 
             <div className="field" style={{ marginBottom: 12 }}>
@@ -250,6 +267,10 @@ export default function SellerScanBillingPage() {
                 ))}
               </div>
             </div>
+
+            {paymentMethod === 'CASH' && cart.length > 0 && (
+              <CashChange total={totalMrp} value={cashReceived} onChange={setCashReceived} />
+            )}
 
             <button
               type="button"

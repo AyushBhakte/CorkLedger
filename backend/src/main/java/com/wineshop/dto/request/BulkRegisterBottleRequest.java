@@ -11,6 +11,7 @@ public class BulkRegisterBottleRequest {
     private Long productId;
 
     @NotEmpty(message = "At least one QR code is required.")
+    @Size(max = 500, message = "Register at most 500 bottles at once.")
     private List<String> qrCodes;
 
     @Size(max = 255)

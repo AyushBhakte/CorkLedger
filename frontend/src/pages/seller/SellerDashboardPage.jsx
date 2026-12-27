@@ -4,6 +4,7 @@ import { Boxes, IndianRupee, ReceiptText, ScanLine, ShoppingBag } from 'lucide-r
 import api, { downloadAuthorizedFile, getErrorMessage } from '../../api/client';
 import { LoadingSpinner, StatusBadge } from '../../components/CommonUI';
 import { useToast } from '../../context/ToastContext';
+import { CountUp } from '../../components/motion';
 import { formatDateTime, formatINR } from '../../utils/format';
 
 export default function SellerDashboardPage() {
@@ -31,7 +32,7 @@ export default function SellerDashboardPage() {
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header big">
         <div>
           <h2>Counter Overview</h2>
           <p>Your personal daily sales and live available stock (read-only).</p>
@@ -44,20 +45,20 @@ export default function SellerDashboardPage() {
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label"><span>Available Bottles</span><Boxes size={15} /></div>
-          <div className="kpi-value">{data.totalAvailableBottles}</div>
+          <div className="kpi-value"><CountUp value={data.totalAvailableBottles} /></div>
           <div className="kpi-sub">Ready for sale</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><span>My Sales Today (MRP)</span><IndianRupee size={15} /></div>
-          <div className="kpi-value">{formatINR(data.todayPersonalSales)}</div>
+          <div className="kpi-value"><CountUp value={data.todayPersonalSales} format={formatINR} /></div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><span>My Bottles Sold Today</span><ShoppingBag size={15} /></div>
-          <div className="kpi-value">{data.todayPersonalBottles}</div>
+          <div className="kpi-value"><CountUp value={data.todayPersonalBottles} /></div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><span>My Invoices Today</span><ReceiptText size={15} /></div>
-          <div className="kpi-value">{data.todayPersonalTransactions}</div>
+          <div className="kpi-value"><CountUp value={data.todayPersonalTransactions} /></div>
         </div>
       </div>
 

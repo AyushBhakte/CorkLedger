@@ -193,8 +193,8 @@ export default function AdminSellersPage() {
                 </div>
                 {!editing && (
                   <div className="field">
-                    <label>Password (min 6 chars) *</label>
-                    <input type="password" minLength={6} className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+                    <label>Password (min 8 chars) *</label>
+                    <input type="password" minLength={8} maxLength={72} className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
                   </div>
                 )}
               </div>
@@ -223,7 +223,7 @@ export default function AdminSellersPage() {
                 <label>New password for {resetTarget.fullName} *</label>
                 <input
                   type="password"
-                  minLength={6}
+                  minLength={8} maxLength={72}
                   className="input"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}

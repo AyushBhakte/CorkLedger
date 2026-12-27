@@ -1,5 +1,10 @@
 # Wine Shop Inventory & Billing Management System
 
+**Live Portfolio Demo:** [wine-shop-management-system-bice.vercel.app](https://wine-shop-management-system-bice.vercel.app)  
+- **Admin Demo Login:** `admin@wineshop.local` / `Admin@12345`  
+- **Seller Demo Login:** `seller@wineshop.local` / `Seller@123`  
+*(Hosted on Vercel in isolated `VITE_DEMO_MODE=true` browser storage; full Spring Boot + MySQL 8 backend is included in `backend/` & `database/`.)*
+
 Full-stack retail inventory and POS billing web application built with **React 18 + Vite**, **Spring Boot 3.5.16 (Java 21 target)**, **Spring Security + JWT**, **MySQL 8**, **ZXing**, **OpenPDF**, and **Apache POI**.
 
 Designed for real-world Indian retail wine & spirits shops:

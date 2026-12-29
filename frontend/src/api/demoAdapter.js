@@ -4,7 +4,7 @@
 
 import { BrowserQRCodeSvgWriter } from '@zxing/browser';
 
-const STORAGE_KEY = 'ws_demo_state_v1';
+const STORAGE_KEY = 'ws_demo_state_v3';
 
 function isoDaysAgo(daysAgo, hour = 18, minute = 15) {
   const d = new Date();
@@ -24,13 +24,13 @@ function calcInclusive(mrp, taxRatePercent) {
 
 function createSeedState() {
   const shopSettings = {
-    shopName: 'Ajay Beer Shopee',
+    shopName: 'CorkLedger',
     address: 'MG Road, Pune, Maharashtra',
     phone: '9876543210',
     exciseLicenseNo: 'MH-EXC-2026-01',
     taxId: '27ABCDE1234F1Z5',
     taxRatePercent: 0,
-    invoicePrefix: 'ABS',
+    invoicePrefix: 'CL',
     defaultLowStockThreshold: 5,
     updatedAt: isoDaysAgo(2, 10, 0),
   };
@@ -69,8 +69,8 @@ function createSeedState() {
     { id: 1, brandId: 1, name: 'Shiraz Red Wine', category: 'WINE', volumeMl: 750, eanBarcode: '8901234000011', purchasePrice: 820, mrpPrice: 1200, lowStockThreshold: 3, status: 'ACTIVE', createdAt: isoDaysAgo(24), updatedAt: isoDaysAgo(24) },
     { id: 2, brandId: 2, name: 'XXX Dark Rum', category: 'RUM', volumeMl: 750, eanBarcode: '8901234000028', purchasePrice: 420, mrpPrice: 650, lowStockThreshold: 4, status: 'ACTIVE', createdAt: isoDaysAgo(24), updatedAt: isoDaysAgo(24) },
     { id: 3, brandId: 3, name: 'Deluxe Whisky', category: 'WHISKY', volumeMl: 750, eanBarcode: '8901234000035', purchasePrice: 680, mrpPrice: 980, lowStockThreshold: 4, status: 'ACTIVE', createdAt: isoDaysAgo(24), updatedAt: isoDaysAgo(24) },
-    { id: 4, brandId: 4, name: 'Strong Beer', category: 'BEER', volumeMl: 650, eanBarcode: '8901234000042', purchasePrice: 130, mrpPrice: 200, lowStockThreshold: 5, status: 'ACTIVE', createdAt: isoDaysAgo(18), updatedAt: isoDaysAgo(18) },
-    { id: 5, brandId: 1, name: 'Chenin Blanc', category: 'WINE', volumeMl: 750, eanBarcode: null, purchasePrice: 740, mrpPrice: 1050, lowStockThreshold: 2, status: 'ACTIVE', createdAt: isoDaysAgo(15), updatedAt: isoDaysAgo(15) },
+    { id: 4, brandId: 4, name: 'Strong Beer', category: 'BEER', volumeMl: 650, eanBarcode: '8901234000042', trackingMode: 'BULK_BARCODE', bulkQuantity: 24, purchasePrice: 130, mrpPrice: 200, lowStockThreshold: 8, status: 'ACTIVE', createdAt: isoDaysAgo(18), updatedAt: isoDaysAgo(18) },
+    { id: 5, brandId: 1, name: 'Chenin Blanc', category: 'WINE', volumeMl: 750, eanBarcode: null, trackingMode: 'QR_UNIT', bulkQuantity: 0, purchasePrice: 740, mrpPrice: 1050, lowStockThreshold: 2, status: 'ACTIVE', createdAt: isoDaysAgo(15), updatedAt: isoDaysAgo(15) },
   ];
 
   const bottles = [];
@@ -169,7 +169,16 @@ function createSeedState() {
   seedSale('1004', 2, 'UPI', isoDaysAgo(1, 20, 15), [s4]);
   seedSale('1005', 2, 'CASH', isoDaysAgo(0, 13, 30), [s5, s6]);
 
-  return { shopSettings, users, brands, products, bottles, sales, stockMovements, nextIds: { user: 3, brand: 5, product: 6, bottle: bId, sale: saleId, movement: mId } };
+  return {
+    shopSettings, users, brands, products, bottles, sales, stockMovements,
+    returnRequests: [],
+    dayClosings: [],
+    suppliers: [
+      { id: 1, name: 'Maharashtra Spirits Distributors', phone: '9822112233', gstNo: '27AAACV1234A1Z2', address: 'Pune MIDC', status: 'ACTIVE', createdAt: isoDaysAgo(20) },
+    ],
+    purchases: [],
+    nextIds: { user: 3, brand: 5, product: 6, bottle: bId, sale: saleId, movement: mId, returnReq: 1, closing: 1, supplier: 2, purchase: 1 },
+  };
 }
 
 function loadState() {
@@ -228,16 +237,19 @@ function getDemoUser(config, state) {
 
 function formatProduct(state, p, includeCost) {
   const brand = state.brands.find((b) => b.id === p.brandId);
-  let avail = 0; let sold = 0; let dmg = 0;
+  let qrAvail = 0; let sold = 0; let dmg = 0;
   for (const bt of state.bottles) {
     if (bt.productId !== p.id) continue;
-    if (bt.status === 'AVAILABLE') avail++;
+    if (bt.status === 'AVAILABLE') qrAvail++;
     else if (bt.status === 'SOLD') sold++;
     else if (bt.status === 'DAMAGED') dmg++;
   }
+  const avail = p.trackingMode === 'BULK_BARCODE' ? Number(p.bulkQuantity || 0) : qrAvail;
   const threshold = p.lowStockThreshold != null ? p.lowStockThreshold : state.shopSettings.defaultLowStockThreshold;
   return {
     ...p,
+    trackingMode: p.trackingMode || 'QR_UNIT',
+    bulkQuantity: Number(p.bulkQuantity || 0),
     brandName: brand?.name || 'Unknown',
     purchasePrice: includeCost ? p.purchasePrice : null,
     effectiveLowStockThreshold: threshold,
@@ -272,30 +284,46 @@ function formatBottle(state, bt) {
 
 function formatSale(state, s, includeItems) {
   const seller = state.users.find((u) => u.id === s.sellerId);
+  const refunded = Number(s.refundedAmount || 0);
   const out = {
     id: s.id,
     invoiceNumber: s.invoiceNumber,
     sellerId: s.sellerId,
     sellerName: seller?.fullName || 'Staff',
+    customerPhone: s.customerPhone || null,
     totalBottles: s.totalBottles,
     subtotalBase: s.subtotalBase,
     taxRatePercent: s.taxRatePercent,
     taxAmount: s.taxAmount,
     totalMrpAmount: s.totalMrpAmount,
+    refundedAmount: refunded,
+    netMrpAmount: Math.max(0, Number(s.totalMrpAmount) - refunded),
+    status: s.status || 'COMPLETED',
     paymentMethod: s.paymentMethod,
+    cashAmount: Number(s.cashAmount ?? (s.paymentMethod === 'CASH' ? s.totalMrpAmount : 0)),
+    upiAmount: Number(s.upiAmount ?? (s.paymentMethod === 'UPI' ? s.totalMrpAmount : 0)),
+    cardAmount: Number(s.cardAmount ?? (s.paymentMethod === 'CARD' ? s.totalMrpAmount : 0)),
     createdAt: s.createdAt,
   };
   if (includeItems) {
     out.items = s.items.map((item) => {
-      const bt = state.bottles.find((x) => x.id === item.bottleId);
-      const p = state.products.find((x) => x.id === bt?.productId);
+      const bt = item.bottleId ? state.bottles.find((x) => x.id === item.bottleId) : null;
+      const pid = item.productId || bt?.productId;
+      const p = state.products.find((x) => x.id === pid);
       const b = state.brands.find((x) => x.id === p?.brandId);
+      const qty = Number(item.quantity || 1);
       return {
         ...item,
+        productId: pid,
+        quantity: qty,
+        lineMrp: Number(item.unitMrp) * qty,
         qrCode: bt?.qrCode || '',
+        eanBarcode: p?.eanBarcode || '',
+        trackingMode: p?.trackingMode || 'QR_UNIT',
         brandName: b?.name || '',
         productName: p?.name || '',
         volumeMl: p?.volumeMl || 0,
+        itemStatus: item.itemStatus || 'SOLD',
       };
     });
   }
@@ -320,29 +348,33 @@ function makeQrSvgBlob(code) {
   }
 }
 
-function makePrintableReceiptHtml(state, sale) {
+function makePrintableReceiptHtml(state, sale, format = 'a5') {
   const full = formatSale(state, sale, true);
   const s = state.shopSettings;
+  const maxW = format === '58mm' ? '220px' : format === '80mm' ? '302px' : '520px';
+  const payText = full.paymentMethod === 'SPLIT'
+    ? `SPLIT (Cash ₹${full.cashAmount.toFixed(2)}, UPI ₹${full.upiAmount.toFixed(2)}, Card ₹${full.cardAmount.toFixed(2)})`
+    : full.paymentMethod;
   const rows = full.items
     .map(
       (it, i) =>
-        `<tr><td>${i + 1}</td><td><strong>${it.brandName}</strong> ${it.productName}<br/><small>QR: ${it.qrCode}</small></td><td>${it.volumeMl} ml</td><td style="text-align:right">₹${Number(it.unitMrp).toFixed(2)}</td></tr>`
+        `<tr><td>${i + 1}</td><td><strong>${it.brandName}</strong> ${it.productName}<br/><small>${it.qrCode ? `QR: ${it.qrCode}` : 'Barcode'} · x${it.quantity || 1}</small></td><td>${it.volumeMl} ml</td><td style="text-align:right">₹${Number(it.lineMrp ?? it.unitMrp).toFixed(2)}</td></tr>`
     )
     .join('');
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${full.invoiceNumber}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:520px;margin:28px auto;color:#1d2618;padding:0 16px}
-h1{color:#0f766e;margin:0;text-align:center;font-size:22px}.sub{text-align:center;color:#4d5945;font-size:12px;margin:4px 0 14px}
-.meta{display:flex;justify-content:space-between;font-size:13px;margin:10px 0}
-table{width:100%;border-collapse:collapse;margin:12px 0}th{background:#0f766e;color:#fff;padding:8px;text-align:left;font-size:12px}
-td{padding:8px;border-bottom:1px solid #dde2d3;font-size:13px}tr:nth-child(even) td{background:#f5f7f0}
-.total{text-align:right;font-size:17px;color:#0f766e;font-weight:700;border-top:2px solid #0f766e;padding-top:10px;margin-top:8px}
-.note{text-align:center;color:#66715e;font-size:11px;margin-top:18px}</style></head><body>
-<h1>${s.shopName}</h1><div class="sub">${s.address}${s.phone ? ` · Ph: ${s.phone}` : ''}${s.exciseLicenseNo ? ` · Lic: ${s.exciseLicenseNo}` : ''}<br/>RETAIL INVOICE (MRP — ALL TAXES INCLUSIVE · DEMO MODE)</div>
-<div class="meta"><span><strong>Invoice:</strong> ${full.invoiceNumber}</span><span>${new Date(full.createdAt).toLocaleString('en-IN')}</span></div>
-<div class="meta"><span><strong>Served By:</strong> ${full.sellerName}</span><span><strong>Payment:</strong> ${full.paymentMethod}</span></div>
-<table><thead><tr><th>#</th><th>Item &amp; QR</th><th>Vol</th><th style="text-align:right">MRP (₹)</th></tr></thead><tbody>${rows}</tbody></table>
+<style>body{font-family:system-ui,sans-serif;max-width:${maxW};margin:18px auto;color:#1d2618;padding:0 12px}
+h1{color:#0f766e;margin:0;text-align:center;font-size:${format === '58mm' ? '16px' : '21px'}}.sub{text-align:center;color:#4d5945;font-size:11px;margin:4px 0 12px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:11.5px;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#0f766e;color:#fff;padding:6px;text-align:left;font-size:11px}
+td{padding:6px;border-bottom:1px solid #dde2d3;font-size:11.5px}tr:nth-child(even) td{background:#f5f7f0}
+.total{text-align:right;font-size:15px;color:#0f766e;font-weight:700;border-top:2px solid #0f766e;padding-top:8px;margin-top:6px}
+.note{text-align:center;color:#66715e;font-size:10.5px;margin-top:14px}</style></head><body>
+<h1>${s.shopName}</h1><div class="sub">${s.address}${s.phone ? ` · Ph: ${s.phone}` : ''}${s.exciseLicenseNo ? ` · Lic: ${s.exciseLicenseNo}` : ''}<br/>RETAIL INVOICE (${format.toUpperCase()} · MRP TAX-INCLUSIVE)</div>
+<div class="meta"><span><strong>Bill:</strong> ${full.invoiceNumber}</span><span>${new Date(full.createdAt).toLocaleString('en-IN')}</span></div>
+<div class="meta"><span><strong>Staff:</strong> ${full.sellerName}</span><span><strong>Pay:</strong> ${payText}</span></div>
+<table><thead><tr><th>#</th><th>Item</th><th>Vol</th><th style="text-align:right">MRP</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="total">Net Payable (MRP): ₹${Number(full.totalMrpAmount).toFixed(2)}</div>
-<p class="note">Demo Mode printable receipt preview · Press Ctrl+P to print or Save as PDF.</p></body></html>`;
+<p class="note">Press Ctrl+P to print on your ${format.toUpperCase()} printer.</p></body></html>`;
   return new Blob([html], { type: 'text/html' });
 }
 
@@ -390,7 +422,7 @@ export function demoAdapter(config) {
   }
   if (method === 'post' && path === '/auth/reset-admin-password') {
     if (String(body.recoveryCode || '').trim() !== 'DEMO-RESET-2026') {
-      return fail(config, 403, 'Invalid recovery code. (In Demo Mode, use DEMO-RESET-2026.)');
+      return fail(config, 403, 'Invalid recovery code. (For preview access, use DEMO-RESET-2026.)');
     }
     const user = state.users.find((u) => u.email.toLowerCase() === String(body.email || '').trim().toLowerCase());
     if (!user || user.role !== 'ADMIN') return fail(config, 403, 'Recovery code reset is only for Admin accounts.');
@@ -453,26 +485,46 @@ export function demoAdapter(config) {
     const range = String(params.range || 'daily');
     const points = [];
     const now = new Date();
-    const count = range === 'monthly' ? 6 : range === 'weekly' ? 8 : 10;
-    for (let i = count - 1; i >= 0; i--) {
-      const d = new Date(now);
-      if (range === 'monthly') {
-        d.setMonth(d.getMonth() - i);
-        const ym = d.toISOString().slice(0, 7);
-        const matches = state.sales.filter((s) => s.createdAt.slice(0, 7) === ym);
-        points.push({ label: d.toLocaleString('en-IN', { month: 'short', year: '2-digit' }), revenue: matches.reduce((a, s) => a + s.totalMrpAmount, 0), bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0), transactions: matches.length });
-      } else if (range === 'weekly') {
-        d.setDate(d.getDate() - i * 7);
-        const start = new Date(d); start.setDate(start.getDate() - 6);
-        const sIso = start.toISOString().slice(0, 10);
-        const eIso = d.toISOString().slice(0, 10);
-        const matches = state.sales.filter((s) => inDateRange(s.createdAt, sIso, eIso));
-        points.push({ label: `Wk ${d.toLocaleString('en-IN', { day: '2-digit', month: 'short' })}`, revenue: matches.reduce((a, s) => a + s.totalMrpAmount, 0), bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0), transactions: matches.length });
-      } else {
-        d.setDate(d.getDate() - i);
-        const day = d.toISOString().slice(0, 10);
-        const matches = state.sales.filter((s) => s.createdAt.slice(0, 10) === day);
-        points.push({ label: d.toLocaleString('en-IN', { day: '2-digit', month: 'short' }), revenue: matches.reduce((a, s) => a + s.totalMrpAmount, 0), bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0), transactions: matches.length });
+    const localYmd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const activeSales = state.sales.filter((s) => s.status !== 'CANCELLED');
+    const netAmt = (s) => Math.max(0, Number(s.totalMrpAmount || 0) - Number(s.refundedAmount || 0));
+    if (range === 'monthly') {
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const matches = activeSales.filter((s) => s.createdAt.slice(0, 7) === ym);
+        points.push({
+          label: d.toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
+          revenue: matches.reduce((a, s) => a + netAmt(s), 0),
+          bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0),
+          transactions: matches.length,
+        });
+      }
+    } else if (range === 'weekly') {
+      for (let i = 5; i >= 0; i--) {
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i * 7);
+        const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+        const sIso = localYmd(start);
+        const eIso = localYmd(end);
+        const matches = activeSales.filter((s) => inDateRange(s.createdAt, sIso, eIso));
+        points.push({
+          label: `${start.toLocaleString('en-IN', { day: '2-digit', month: 'short' })}`,
+          revenue: matches.reduce((a, s) => a + netAmt(s), 0),
+          bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0),
+          transactions: matches.length,
+        });
+      }
+    } else {
+      for (let i = 9; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const day = localYmd(d);
+        const matches = activeSales.filter((s) => s.createdAt.slice(0, 10) === day);
+        points.push({
+          label: d.toLocaleString('en-IN', { day: '2-digit', month: 'short' }),
+          revenue: matches.reduce((a, s) => a + netAmt(s), 0),
+          bottlesSold: matches.reduce((a, s) => a + s.totalBottles, 0),
+          transactions: matches.length,
+        });
       }
     }
     return Promise.resolve(makeResponse(config, 200, points));
@@ -729,17 +781,31 @@ export function demoAdapter(config) {
       recentTransactions: own.slice(0, 8).map((s) => formatSale(state, s, false)),
     }));
   }
-  if (path === '/seller/bottles/lookup' && method === 'get') {
-    const qr = String(params.qr || '').trim();
-    const bt = state.bottles.find((x) => x.qrCode === qr);
-    if (!bt) return fail(config, 404, 'Unregistered QR code: this bottle is not in inventory.');
-    if (bt.status === 'SOLD') return fail(config, 409, `This bottle has already been sold (QR: ${qr}).`);
-    if (bt.status === 'DAMAGED') return fail(config, 409, 'This bottle is marked as DAMAGED and cannot be sold.');
-    return Promise.resolve(makeResponse(config, 200, formatBottle(state, bt)));
+  if (path === '/seller/lookup' && method === 'get') {
+    const code = String(params.code || '').trim();
+    const bt = state.bottles.find((x) => x.qrCode === code);
+    if (bt) {
+      if (bt.status === 'SOLD') return fail(config, 409, `This bottle has already been sold (QR: ${code}).`);
+      if (bt.status === 'DAMAGED') return fail(config, 409, 'This bottle is marked as DAMAGED.');
+      const fb = formatBottle(state, bt);
+      return Promise.resolve(makeResponse(config, 200, { ...fb, trackingMode: 'QR_UNIT', bottleId: fb.id, availableQuantity: 1 }));
+    }
+    const bulkProd = state.products.find((p) => p.trackingMode === 'BULK_BARCODE' && p.eanBarcode === code);
+    if (bulkProd) {
+      const fp = formatProduct(state, bulkProd, false);
+      if (fp.availableQuantity <= 0) return fail(config, 409, `Out of stock: ${fp.brandName} ${fp.name}.`);
+      return Promise.resolve(makeResponse(config, 200, {
+        trackingMode: 'BULK_BARCODE', bottleId: null, qrCode: null, productId: fp.id,
+        eanBarcode: fp.eanBarcode, brandName: fp.brandName, productName: fp.name,
+        volumeMl: fp.volumeMl, mrpPrice: fp.mrpPrice, availableQuantity: fp.availableQuantity,
+      }));
+    }
+    return fail(config, 404, `No registered bottle QR or barcode found for: ${code}`);
   }
   if (path === '/seller/sales' && method === 'post') {
     const codes = (body.qrCodes || []).map((c) => String(c).trim()).filter(Boolean);
-    if (codes.length === 0) return fail(config, 400, 'Billing cart cannot be empty.');
+    const bulkItems = body.bulkItems || [];
+    if (codes.length === 0 && bulkItems.length === 0) return fail(config, 400, 'Billing cart cannot be empty.');
     const found = [];
     for (const qr of codes) {
       const bt = state.bottles.find((x) => x.qrCode === qr);
@@ -749,20 +815,286 @@ export function demoAdapter(config) {
     }
     const now = new Date().toISOString();
     const rate = Number(state.shopSettings.taxRatePercent || 0);
-    let sub = 0; let tax = 0; let total = 0;
+    let sub = 0; let tax = 0; let total = 0; let units = 0;
     const saleId = state.nextIds.sale++;
     const invNo = `${state.shopSettings.invoicePrefix}-${now.slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const items = found.map((bt, idx) => {
+    const items = [];
+    found.forEach((bt, idx) => {
       const p = state.products.find((x) => x.id === bt.productId);
       const br = calcInclusive(p.mrpPrice, rate);
-      sub += br.basePrice; tax += br.taxAmount; total += br.mrp;
+      sub += br.basePrice; tax += br.taxAmount; total += br.mrp; units += 1;
       bt.status = 'SOLD'; bt.soldAt = now;
-      state.stockMovements.push({ id: state.nextIds.movement++, bottleId: bt.id, saleId, movementType: 'SALE', performedById: user.id, note: `Sold under invoice ${invNo}`, createdAt: now });
-      return { id: saleId * 100 + idx, bottleId: bt.id, unitMrp: br.mrp, unitBasePrice: br.basePrice, unitTaxAmount: br.taxAmount };
+      state.stockMovements.push({ id: state.nextIds.movement++, bottleId: bt.id, productId: p.id, quantity: 1, saleId, movementType: 'SALE', performedById: user.id, note: `Sold under invoice ${invNo}`, createdAt: now });
+      items.push({ id: saleId * 100 + idx, productId: p.id, bottleId: bt.id, quantity: 1, unitPurchasePrice: Number(p.purchasePrice || 0), unitMrp: br.mrp, unitBasePrice: br.basePrice, unitTaxAmount: br.taxAmount, itemStatus: 'SOLD' });
     });
-    const sale = { id: saleId, invoiceNumber: invNo, sellerId: user.id, totalBottles: items.length, subtotalBase: Math.round(sub * 100) / 100, taxRatePercent: rate, taxAmount: Math.round(tax * 100) / 100, totalMrpAmount: Math.round(total * 100) / 100, paymentMethod: body.paymentMethod || 'CASH', createdAt: now, items };
+    bulkItems.forEach((bi, idx) => {
+      const p = state.products.find((x) => x.id === Number(bi.productId));
+      const qty = Number(bi.quantity || 1);
+      if (!p || p.bulkQuantity < qty) return;
+      const br = calcInclusive(p.mrpPrice, rate);
+      sub += br.basePrice * qty; tax += br.taxAmount * qty; total += br.mrp * qty; units += qty;
+      p.bulkQuantity -= qty;
+      state.stockMovements.push({ id: state.nextIds.movement++, bottleId: null, productId: p.id, quantity: qty, saleId, movementType: 'SALE', performedById: user.id, note: `Sold under invoice ${invNo}`, createdAt: now });
+      items.push({ id: saleId * 100 + 50 + idx, productId: p.id, bottleId: null, quantity: qty, unitPurchasePrice: Number(p.purchasePrice || 0), unitMrp: br.mrp, unitBasePrice: br.basePrice, unitTaxAmount: br.taxAmount, itemStatus: 'SOLD' });
+    });
+    const pm = body.paymentMethod || 'CASH';
+    const roundedTotal = Math.round(total * 100) / 100;
+    let cashAmt = pm === 'CASH' ? roundedTotal : 0;
+    let upiAmt = pm === 'UPI' ? roundedTotal : 0;
+    let cardAmt = pm === 'CARD' ? roundedTotal : 0;
+    if (pm === 'SPLIT') {
+      cashAmt = Math.round(Number(body.cashAmount || 0) * 100) / 100;
+      upiAmt = Math.round(Number(body.upiAmount || 0) * 100) / 100;
+      cardAmt = Math.round(Number(body.cardAmount || 0) * 100) / 100;
+      if (Math.abs((cashAmt + upiAmt + cardAmt) - roundedTotal) >= 0.01) {
+        return fail(config, 400, `Split payment amounts must add up exactly to ₹${roundedTotal.toFixed(2)}.`);
+      }
+    }
+    const sale = { id: saleId, invoiceNumber: invNo, sellerId: user.id, customerPhone: body.customerPhone || null, totalBottles: units, subtotalBase: Math.round(sub * 100) / 100, taxRatePercent: rate, taxAmount: Math.round(tax * 100) / 100, totalMrpAmount: roundedTotal, refundedAmount: 0, status: 'COMPLETED', paymentMethod: pm, cashAmount: cashAmt, upiAmount: upiAmt, cardAmount: cardAmt, createdAt: now, items };
     state.sales.push(sale); saveState(state);
     return Promise.resolve(makeResponse(config, 201, formatSale(state, sale, true)));
+  }
+
+  // Returns & Cancels
+  if (path === '/seller/returns' && method === 'get') {
+    const list = (state.returnRequests || []).filter((r) => r.requestedById === user.id).slice().reverse();
+    return Promise.resolve(makeResponse(config, 200, list));
+  }
+  if (path === '/seller/returns' && method === 'post') {
+    const sale = state.sales.find((s) => s.id === Number(body.saleId));
+    if (!sale) return fail(config, 404, 'Sale not found.');
+    const item = body.saleItemId ? sale.items.find((i) => i.id === Number(body.saleItemId)) : null;
+    const p = item ? state.products.find((x) => x.id === (item.productId || state.bottles.find((b) => b.id === item.bottleId)?.productId)) : null;
+    const rr = {
+      id: state.nextIds.returnReq++, saleId: sale.id, invoiceNumber: sale.invoiceNumber, saleItemId: item?.id || null,
+      itemLabel: item ? `${p?.name || 'Item'} × ${item.quantity || 1}` : `Full Bill (${sale.totalBottles} units)`,
+      refundAmount: item ? Number(item.unitMrp) * Number(item.quantity || 1) : Number(sale.totalMrpAmount) - Number(sale.refundedAmount || 0),
+      requestType: body.requestType, conditionType: body.conditionType || 'RESELLABLE', reason: body.reason,
+      status: 'PENDING', requestedById: user.id, requestedByName: user.fullName, reviewedByName: null, createdAt: new Date().toISOString(),
+    };
+    state.returnRequests = state.returnRequests || [];
+    state.returnRequests.push(rr); saveState(state);
+    return Promise.resolve(makeResponse(config, 201, rr));
+  }
+  if (path === '/admin/returns' && method === 'get') {
+    const list = (state.returnRequests || []).filter((r) => !params.status || r.status === params.status).slice().reverse();
+    return Promise.resolve(makeResponse(config, 200, list));
+  }
+  const applyDemoRestore = (sale, item, damaged) => {
+    item.itemStatus = damaged ? 'DAMAGED_RETURN' : 'RETURNED';
+    const qty = Number(item.quantity || 1);
+    const pid = item.productId || (item.bottleId ? state.bottles.find((b) => b.id === item.bottleId)?.productId : null);
+    if (item.bottleId) {
+      const bt = state.bottles.find((b) => b.id === item.bottleId);
+      if (bt) { bt.status = damaged ? 'DAMAGED' : 'AVAILABLE'; if (!damaged) bt.soldAt = null; }
+    } else if (!damaged && item.productId) {
+      const p = state.products.find((x) => x.id === item.productId);
+      if (p && p.trackingMode === 'BULK_BARCODE') p.bulkQuantity = Number(p.bulkQuantity || 0) + qty;
+    }
+    state.stockMovements.push({
+      id: state.nextIds.movement++, bottleId: item.bottleId || null, productId: pid, quantity: qty,
+      saleId: sale.id, movementType: damaged ? 'DAMAGED' : 'RETURN_IN', performedById: user.id,
+      note: `Returned on ${sale.invoiceNumber}`, createdAt: new Date().toISOString(),
+    });
+  };
+  m = path.match(/^\/admin\/returns\/(\d+)\/(approve|reject)$/);
+  if (m && method === 'post') {
+    const rr = (state.returnRequests || []).find((r) => r.id === Number(m[1]));
+    if (!rr) return fail(config, 404, 'Request not found.');
+    const action = m[2];
+    if (action === 'approve') {
+      const sale = state.sales.find((s) => s.id === rr.saleId);
+      const damaged = (body.conditionType || rr.conditionType) === 'DAMAGED';
+      if (rr.requestType === 'CANCEL_BILL') {
+        sale.items.filter((i) => (i.itemStatus || 'SOLD') === 'SOLD').forEach((i) => applyDemoRestore(sale, i, damaged));
+        sale.status = 'CANCELLED'; sale.refundedAmount = sale.totalMrpAmount;
+      } else if (rr.saleItemId) {
+        const it = sale.items.find((i) => i.id === rr.saleItemId);
+        if (it) applyDemoRestore(sale, it, damaged);
+        const ref = sale.items.filter((i) => (i.itemStatus || 'SOLD') !== 'SOLD').reduce((a, i) => a + Number(i.unitMrp) * Number(i.quantity || 1), 0);
+        sale.refundedAmount = Math.min(sale.totalMrpAmount, ref);
+        sale.status = sale.items.every((i) => (i.itemStatus || 'SOLD') !== 'SOLD') ? 'CANCELLED' : 'PARTIALLY_RETURNED';
+      }
+      rr.status = 'APPROVED';
+    } else {
+      rr.status = 'REJECTED';
+    }
+    rr.reviewedByName = user.fullName; rr.reviewNote = body.note || null; rr.reviewedAt = new Date().toISOString();
+    saveState(state);
+    return Promise.resolve(makeResponse(config, 200, rr));
+  }
+  m = path.match(/^\/admin\/sales\/(\d+)\/cancel$/);
+  if (m && method === 'post') {
+    const sale = state.sales.find((s) => s.id === Number(m[1]));
+    if (!sale) return fail(config, 404, 'Sale not found.');
+    const damaged = body.conditionType === 'DAMAGED';
+    sale.items.filter((i) => (i.itemStatus || 'SOLD') === 'SOLD').forEach((i) => applyDemoRestore(sale, i, damaged));
+    sale.status = 'CANCELLED'; sale.refundedAmount = sale.totalMrpAmount;
+    saveState(state);
+    return Promise.resolve(makeResponse(config, 200, formatSale(state, sale, true)));
+  }
+  m = path.match(/^\/admin\/sales\/(\d+)\/items\/(\d+)\/return$/);
+  if (m && method === 'post') {
+    const sale = state.sales.find((s) => s.id === Number(m[1]));
+    const it = sale?.items.find((i) => i.id === Number(m[2]));
+    if (!sale || !it) return fail(config, 404, 'Item not found.');
+    applyDemoRestore(sale, it, body.conditionType === 'DAMAGED');
+    const ref = sale.items.filter((i) => (i.itemStatus || 'SOLD') !== 'SOLD').reduce((a, i) => a + Number(i.unitMrp) * Number(i.quantity || 1), 0);
+    sale.refundedAmount = Math.min(sale.totalMrpAmount, ref);
+    sale.status = sale.items.every((i) => (i.itemStatus || 'SOLD') !== 'SOLD') ? 'CANCELLED' : 'PARTIALLY_RETURNED';
+    saveState(state);
+    return Promise.resolve(makeResponse(config, 200, formatSale(state, sale, true)));
+  }
+
+  // Profit Report & Excise Register (Draft)
+  if (path === '/admin/reports/profit' && method === 'get') {
+    const groupBy = String(params.groupBy || 'day');
+    const bucket = new Map();
+    let totalRev = 0; let totalCost = 0; let totalUnits = 0;
+    for (const s of state.sales.filter((x) => x.status !== 'CANCELLED' && inDateRange(x.createdAt, params.from, params.to))) {
+      for (const it of s.items) {
+        if ((it.itemStatus || 'SOLD') !== 'SOLD') continue;
+        const bt = it.bottleId ? state.bottles.find((b) => b.id === it.bottleId) : null;
+        const p = state.products.find((x) => x.id === (it.productId || bt?.productId));
+        const b = state.brands.find((x) => x.id === p?.brandId);
+        const qty = Number(it.quantity || 1);
+        const rev = Number(it.unitMrp) * qty;
+        const cost = Number(it.unitPurchasePrice ?? p?.purchasePrice ?? 0) * qty;
+        const key = groupBy === 'brand' ? (b?.name || 'Other') : groupBy === 'month' ? s.createdAt.slice(0, 7) : s.createdAt.slice(0, 10);
+        if (!bucket.has(key)) bucket.set(key, { label: key, units: 0, revenue: 0, cost: 0 });
+        const row = bucket.get(key); row.units += qty; row.revenue += rev; row.cost += cost;
+        totalUnits += qty; totalRev += rev; totalCost += cost;
+      }
+    }
+    const rows = [...bucket.values()].map((r) => {
+      const profit = Math.round((r.revenue - r.cost) * 100) / 100;
+      const marginPercent = r.revenue > 0 ? Math.round((profit * 10000) / r.revenue) / 100 : 0;
+      return { ...r, profit, marginPercent };
+    });
+    const grossProfit = Math.round((totalRev - totalCost) * 100) / 100;
+    const marginPercent = totalRev > 0 ? Math.round((grossProfit * 10000) / totalRev) / 100 : 0;
+    return Promise.resolve(makeResponse(config, 200, { groupBy, totalRevenue: totalRev, totalCost, grossProfit, marginPercent, totalUnits, rows }));
+  }
+  if (path === '/admin/reports/excise-register' && method === 'get') {
+    const target = String(params.date || new Date().toISOString().slice(0, 10));
+    const rows = state.products.filter((p) => p.status === 'ACTIVE').map((p) => {
+      const fp = formatProduct(state, p, false);
+      const dayMovs = (state.stockMovements || []).filter((mv) => {
+        const mvPid = mv.productId || (mv.bottleId ? state.bottles.find((b) => b.id === mv.bottleId)?.productId : null);
+        return mvPid === p.id && String(mv.createdAt || '').slice(0, 10) === target;
+      });
+      const sumType = (...types) => dayMovs.filter((mv) => types.includes(mv.movementType)).reduce((a, mv) => a + Number(mv.quantity || 1), 0);
+      const receivedIn = sumType('STOCK_IN');
+      const sold = sumType('SALE');
+      const returned = sumType('RETURN_IN', 'CANCEL_RESTORE');
+      const damaged = sumType('DAMAGED');
+      const closing = fp.availableQuantity;
+      const opening = Math.max(0, closing - receivedIn + sold - returned + damaged);
+      const liters = Math.round(((closing * p.volumeMl) / 1000) * 1000) / 1000;
+      return { productId: p.id, brandName: fp.brandName, productName: p.name, category: p.category, volumeMl: p.volumeMl, openingStock: opening, receivedIn, sold, returned, damaged, closingStock: closing, closingBulkLiters: liters };
+    });
+    return Promise.resolve(makeResponse(config, 200, rows));
+  }
+
+  // Day Closing (split-aware + owner edit/reopen)
+  const calcDemoExpected = (date) => {
+    const list = state.sales.filter((s) => s.createdAt.slice(0, 10) === date);
+    let cash = 0; let upi = 0; let card = 0;
+    for (const s of list) {
+      if (s.status === 'CANCELLED') continue;
+      const net = Math.max(0, Number(s.totalMrpAmount || 0) - Number(s.refundedAmount || 0));
+      const tot = Number(s.totalMrpAmount || 0);
+      if (net === 0 || tot === 0) continue;
+      if (s.paymentMethod === 'SPLIT') {
+        const ratio = net / tot;
+        const nc = Math.round(Number(s.cashAmount || 0) * ratio * 100) / 100;
+        const nu = Math.round(Number(s.upiAmount || 0) * ratio * 100) / 100;
+        cash += nc; upi += nu; card += Math.max(0, net - nc - nu);
+      } else if (s.paymentMethod === 'CASH') cash += net;
+      else if (s.paymentMethod === 'UPI') upi += net;
+      else card += net;
+    }
+    const refunds = list.reduce((a, s) => a + Number(s.refundedAmount || 0), 0);
+    return { cash: Math.round(cash * 100) / 100, upi: Math.round(upi * 100) / 100, card: Math.round(card * 100) / 100, refunds: Math.round(refunds * 100) / 100 };
+  };
+  if (path === '/admin/day-closing/preview' && method === 'get') {
+    const date = String(params.date || new Date().toISOString().slice(0, 10));
+    const t = calcDemoExpected(date);
+    return Promise.resolve(makeResponse(config, 200, {
+      closingDate: date, expectedCash: t.cash, expectedUpi: t.upi, expectedCard: t.card,
+      totalRefunds: t.refunds, totalExpectedSales: Math.round((t.cash + t.upi + t.card) * 100) / 100,
+      alreadyClosed: (state.dayClosings || []).some((d) => d.closingDate === date),
+    }));
+  }
+  if (path === '/admin/day-closing' && method === 'get') {
+    return Promise.resolve(makeResponse(config, 200, (state.dayClosings || []).slice().reverse()));
+  }
+  if (path === '/admin/day-closing' && method === 'post') {
+    state.dayClosings = state.dayClosings || [];
+    if (state.dayClosings.some((d) => d.closingDate === body.closingDate)) return fail(config, 409, `Day closing already saved for ${body.closingDate}.`);
+    const t = calcDemoExpected(body.closingDate);
+    const opening = Number(body.openingCash || 0);
+    const dc = {
+      id: state.nextIds.closing++, closingDate: body.closingDate, openingCash: opening,
+      expectedCash: t.cash, expectedUpi: t.upi, expectedCard: t.card,
+      countedCash: Number(body.countedCash || 0), settledUpi: Number(body.settledUpi || 0), settledCard: Number(body.settledCard || 0),
+      cashVariance: Number(body.countedCash || 0) - (opening + t.cash),
+      upiVariance: Number(body.settledUpi || 0) - t.upi,
+      cardVariance: Number(body.settledCard || 0) - t.card,
+      totalRefunds: t.refunds, notes: body.notes || null, closedByName: user.fullName, closedAt: new Date().toISOString(),
+    };
+    state.dayClosings.push(dc); saveState(state);
+    return Promise.resolve(makeResponse(config, 201, dc));
+  }
+  m = path.match(/^\/admin\/day-closing\/(\d+)$/);
+  if (m && method === 'put') {
+    const dc = (state.dayClosings || []).find((d) => d.id === Number(m[1]));
+    if (!dc) return fail(config, 404, 'Day closing record not found.');
+    const t = calcDemoExpected(dc.closingDate);
+    const opening = Number(body.openingCash || 0);
+    Object.assign(dc, {
+      openingCash: opening, expectedCash: t.cash, expectedUpi: t.upi, expectedCard: t.card,
+      countedCash: Number(body.countedCash || 0), settledUpi: Number(body.settledUpi || 0), settledCard: Number(body.settledCard || 0),
+      cashVariance: Number(body.countedCash || 0) - (opening + t.cash),
+      upiVariance: Number(body.settledUpi || 0) - t.upi,
+      cardVariance: Number(body.settledCard || 0) - t.card,
+      totalRefunds: t.refunds, notes: body.notes || dc.notes, closedByName: user.fullName, closedAt: new Date().toISOString(),
+    });
+    saveState(state);
+    return Promise.resolve(makeResponse(config, 200, dc));
+  }
+
+  // Suppliers & Purchases
+  if (path === '/admin/suppliers' && method === 'get') return Promise.resolve(makeResponse(config, 200, state.suppliers || []));
+  if (path === '/admin/suppliers' && method === 'post') {
+    const s = { id: state.nextIds.supplier++, name: String(body.name).trim(), phone: body.phone || null, gstNo: body.gstNo || null, address: body.address || null, status: 'ACTIVE', createdAt: new Date().toISOString() };
+    state.suppliers = state.suppliers || []; state.suppliers.push(s); saveState(state);
+    return Promise.resolve(makeResponse(config, 201, s));
+  }
+  if (path === '/admin/purchases' && method === 'get') return Promise.resolve(makeResponse(config, 200, (state.purchases || []).slice().reverse()));
+  if (path === '/admin/purchases' && method === 'post') {
+    const sup = (state.suppliers || []).find((x) => x.id === Number(body.supplierId));
+    let total = 0;
+    const items = (body.items || []).map((line, i) => {
+      const p = state.products.find((x) => x.id === Number(line.productId));
+      const qty = Number(line.quantity || 1); const cost = Number(line.unitCost || 0);
+      total += qty * cost;
+      if (p) {
+        p.purchasePrice = cost;
+        if (p.trackingMode === 'BULK_BARCODE') {
+          p.bulkQuantity = Number(p.bulkQuantity || 0) + qty;
+          state.stockMovements.push({
+            id: state.nextIds.movement++, bottleId: null, productId: p.id, quantity: qty, saleId: null,
+            movementType: 'STOCK_IN', performedById: user.id,
+            note: `Supplier bill ${body.invoiceNumber} (${sup?.name || ''})`, createdAt: new Date().toISOString(),
+          });
+        }
+      }
+      return { id: i + 1, productId: p?.id, productName: p?.name || '', brandName: '', volumeMl: p?.volumeMl || 0, quantity: qty, unitCost: cost, lineTotal: qty * cost };
+    });
+    const pur = { id: state.nextIds.purchase++, supplierId: sup?.id, supplierName: sup?.name || '', invoiceNumber: body.invoiceNumber, invoiceDate: body.invoiceDate, paymentStatus: body.paymentStatus || 'PAID', totalAmount: total, note: body.note || null, recordedByName: user.fullName, createdAt: new Date().toISOString(), items };
+    state.purchases = state.purchases || []; state.purchases.push(pur); saveState(state);
+    return Promise.resolve(makeResponse(config, 201, pur));
   }
 
   // Sales list, details & printable receipt
@@ -786,45 +1118,51 @@ export function demoAdapter(config) {
     const s = state.sales.find((x) => x.id === Number(m[2]));
     if (!s) return fail(config, 404, 'Sale not found.');
     if (m[1] === 'seller' && user.role !== 'ADMIN' && s.sellerId !== user.id) return fail(config, 403, 'You can only view receipts for your own sales.');
-    return Promise.resolve(makeResponse(config, 200, makePrintableReceiptHtml(state, s)));
+    return Promise.resolve(makeResponse(config, 200, makePrintableReceiptHtml(state, s, params.format || 'a5')));
   }
 
   // Reports & Exports
   if (path === '/admin/reports/by-brand' && method === 'get') {
     const map = new Map();
-    for (const s of state.sales.filter((x) => inDateRange(x.createdAt, params.from, params.to))) {
+    for (const s of state.sales.filter((x) => x.status !== 'CANCELLED' && inDateRange(x.createdAt, params.from, params.to))) {
       for (const it of s.items) {
-        const bt = state.bottles.find((x) => x.id === it.bottleId);
-        const p = state.products.find((x) => x.id === bt?.productId);
+        if ((it.itemStatus || 'SOLD') !== 'SOLD') continue;
+        const bt = it.bottleId ? state.bottles.find((x) => x.id === it.bottleId) : null;
+        const p = state.products.find((x) => x.id === (it.productId || bt?.productId));
         const b = state.brands.find((x) => x.id === p?.brandId);
         if (!b) continue;
+        const qty = Number(it.quantity || 1);
         if (!map.has(b.id)) map.set(b.id, { id: b.id, label: b.name, secondaryLabel: null, quantitySold: 0, transactionsCount: 0, totalRevenue: 0 });
-        const r = map.get(b.id); r.quantitySold++; r.totalRevenue += it.unitMrp;
+        const r = map.get(b.id); r.quantitySold += qty; r.totalRevenue += Number(it.unitMrp) * qty;
       }
     }
     return Promise.resolve(makeResponse(config, 200, [...map.values()].sort((a, b) => b.totalRevenue - a.totalRevenue)));
   }
   if (path === '/admin/reports/by-product' && method === 'get') {
     const map = new Map();
-    for (const s of state.sales.filter((x) => inDateRange(x.createdAt, params.from, params.to))) {
+    for (const s of state.sales.filter((x) => x.status !== 'CANCELLED' && inDateRange(x.createdAt, params.from, params.to))) {
       for (const it of s.items) {
-        const bt = state.bottles.find((x) => x.id === it.bottleId);
-        const p = state.products.find((x) => x.id === bt?.productId);
+        if ((it.itemStatus || 'SOLD') !== 'SOLD') continue;
+        const bt = it.bottleId ? state.bottles.find((x) => x.id === it.bottleId) : null;
+        const p = state.products.find((x) => x.id === (it.productId || bt?.productId));
         const b = state.brands.find((x) => x.id === p?.brandId);
         if (!p) continue;
+        const qty = Number(it.quantity || 1);
         if (!map.has(p.id)) map.set(p.id, { id: p.id, label: `${p.name} (${p.volumeMl}ml)`, secondaryLabel: b?.name || '', quantitySold: 0, transactionsCount: 0, totalRevenue: 0 });
-        const r = map.get(p.id); r.quantitySold++; r.totalRevenue += it.unitMrp;
+        const r = map.get(p.id); r.quantitySold += qty; r.totalRevenue += Number(it.unitMrp) * qty;
       }
     }
     return Promise.resolve(makeResponse(config, 200, [...map.values()].sort((a, b) => b.totalRevenue - a.totalRevenue)));
   }
   if (path === '/admin/reports/by-seller' && method === 'get') {
     const map = new Map();
-    for (const s of state.sales.filter((x) => inDateRange(x.createdAt, params.from, params.to))) {
+    for (const s of state.sales.filter((x) => x.status !== 'CANCELLED' && inDateRange(x.createdAt, params.from, params.to))) {
       const u = state.users.find((x) => x.id === s.sellerId);
       if (!u) continue;
+      const activeQty = s.items.filter((i) => (i.itemStatus || 'SOLD') === 'SOLD').reduce((a, i) => a + Number(i.quantity || 1), 0);
+      const net = Math.max(0, Number(s.totalMrpAmount || 0) - Number(s.refundedAmount || 0));
       if (!map.has(u.id)) map.set(u.id, { id: u.id, label: u.fullName, secondaryLabel: u.email, quantitySold: 0, transactionsCount: 0, totalRevenue: 0 });
-      const r = map.get(u.id); r.transactionsCount++; r.quantitySold += s.totalBottles; r.totalRevenue += s.totalMrpAmount;
+      const r = map.get(u.id); r.transactionsCount++; r.quantitySold += activeQty; r.totalRevenue += net;
     }
     return Promise.resolve(makeResponse(config, 200, [...map.values()].sort((a, b) => b.totalRevenue - a.totalRevenue)));
   }

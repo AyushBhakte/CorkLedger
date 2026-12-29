@@ -9,31 +9,43 @@ import org.springframework.data.repository.query.Param;
 
 public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
 
-    @Query("SELECT b.id, b.name, COUNT(si), COALESCE(SUM(si.unitMrp), 0) " +
+    @Query("SELECT b.id, b.name, COALESCE(SUM(si.quantity), 0), COALESCE(SUM(si.unitMrp * si.quantity), 0) " +
            "FROM SaleItem si " +
            "JOIN si.sale s " +
-           "JOIN si.bottle bt " +
-           "JOIN bt.product p " +
+           "JOIN si.product p " +
            "JOIN p.brand b " +
-           "WHERE (:from IS NULL OR s.createdAt >= :from) " +
+           "WHERE s.status <> 'CANCELLED' AND si.itemStatus = 'SOLD' " +
+           "AND (:from IS NULL OR s.createdAt >= :from) " +
            "AND (:to IS NULL OR s.createdAt < :to) " +
            "GROUP BY b.id, b.name " +
-           "ORDER BY SUM(si.unitMrp) DESC")
+           "ORDER BY SUM(si.unitMrp * si.quantity) DESC")
     List<Object[]> aggregateByBrand(
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
 
-    @Query("SELECT p.id, b.name, p.name, p.volumeMl, COUNT(si), COALESCE(SUM(si.unitMrp), 0) " +
+    @Query("SELECT p.id, b.name, p.name, p.volumeMl, COALESCE(SUM(si.quantity), 0), COALESCE(SUM(si.unitMrp * si.quantity), 0) " +
            "FROM SaleItem si " +
            "JOIN si.sale s " +
-           "JOIN si.bottle bt " +
-           "JOIN bt.product p " +
+           "JOIN si.product p " +
            "JOIN p.brand b " +
-           "WHERE (:from IS NULL OR s.createdAt >= :from) " +
+           "WHERE s.status <> 'CANCELLED' AND si.itemStatus = 'SOLD' " +
+           "AND (:from IS NULL OR s.createdAt >= :from) " +
            "AND (:to IS NULL OR s.createdAt < :to) " +
            "GROUP BY p.id, b.name, p.name, p.volumeMl " +
-           "ORDER BY SUM(si.unitMrp) DESC")
+           "ORDER BY SUM(si.unitMrp * si.quantity) DESC")
     List<Object[]> aggregateByProduct(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    @Query("SELECT si FROM SaleItem si " +
+           "JOIN FETCH si.sale s " +
+           "JOIN FETCH si.product p " +
+           "JOIN FETCH p.brand b " +
+           "WHERE s.status <> 'CANCELLED' AND si.itemStatus = 'SOLD' " +
+           "AND (:from IS NULL OR s.createdAt >= :from) " +
+           "AND (:to IS NULL OR s.createdAt < :to) " +
+           "ORDER BY s.createdAt ASC")
+    List<SaleItem> findSoldItemsForProfit(
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
 }

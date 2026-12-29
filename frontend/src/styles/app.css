@@ -737,7 +737,7 @@ textarea {
 /* Toasts */
 .toast-container {
   position: fixed;
-  top: 18px;
+  top: 68px;
   right: 18px;
   z-index: 200;
   display: flex;
@@ -1056,11 +1056,11 @@ button { -webkit-tap-highlight-color: transparent; }
 .bottle-stage { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .bottle-stage canvas { display: block; }
 .bottle-stage img { position: absolute; left: 50%; bottom: 0; height: 68%; transform: translateX(-55%); }
-.login-tag { position: absolute; left: 40px; bottom: 42px; z-index: 2; animation: rise 0.8s 1.1s ease backwards; }
+.login-tag { position: absolute; left: 40px; bottom: 42px; z-index: 2; }
 .login-tag h1 { margin: 0 0 12px; font-size: clamp(24px, 2.8vw, 36px); line-height: 1.1; }
 .login-tag p { margin: 0; font-size: 16px; color: var(--text-secondary); }
 .login-page .login-form-panel { position: absolute; right: 40px; bottom: 28px; z-index: 3; padding: 0; background: none; display: block; width: 370px; perspective: 1200px; }
-.login-card { max-width: none; padding: 22px; border: 0; background: rgba(255, 255, 255, 0.9); box-shadow: 0 30px 70px rgba(44, 53, 32, 0.22); transform: rotateY(-6deg); transition: transform 0.4s ease; animation: card-in 0.9s 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.login-card { max-width: none; padding: 22px; border: 0; background: rgba(255, 255, 255, 0.94); box-shadow: 0 30px 70px rgba(44, 53, 32, 0.22); transform: none; transition: box-shadow 0.2s ease; }
 .login-card:hover, .login-card:focus-within { transform: none; }
 .login-card h2 { font-size: 22px; }
 .login-card .subtitle { margin-bottom: 14px; }
@@ -1093,6 +1093,28 @@ button { -webkit-tap-highlight-color: transparent; }
 .table tbody tr:nth-child(5) { animation-delay: 0.2s; }
 .table tbody tr:nth-child(n + 6) { animation-delay: 0.25s; }
 .table tbody tr.row-new { animation: from-left 0.4s ease, flash 1.2s ease; }
+
+.quick-tap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.quick-tap-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+.quick-tap-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.quick-tap-btn strong { font-size: 13px; color: var(--text-primary); }
+.quick-tap-btn span { font-size: 11.5px; color: var(--text-muted); }
 
 @keyframes swing-in { from { opacity: 0; transform: perspective(1400px) translateX(40px) rotateY(-14deg); } }
 @keyframes flip-in { from { opacity: 0; transform: perspective(900px) translateY(50px) rotateX(-70deg); } }
@@ -1137,6 +1159,65 @@ button { -webkit-tap-highlight-color: transparent; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi-card { padding: 13px; }
   .kpi-value, .kpi-card.wide .kpi-value { font-size: 22px; overflow-wrap: anywhere; }
+
+  /* Clean single-row horizontal scrollable tabs on phones */
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink: 0; white-space: nowrap; }
+
+  /* Quick-tap POS grid */
+  .quick-tap-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Keep pop-up messages at the bottom on phones so they never cover page titles */
+  .toast-container {
+    top: auto;
+    bottom: 16px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  /* Turn wide data tables into clean stacked cards on phones (no sideways cut-off) */
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: none;
+    text-align: right !important;
+  }
+  .table-cards td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .table-cards td.table-empty {
+    display: block;
+    text-align: center !important;
+    padding: 28px 12px;
+  }
+  .table-cards td.table-empty::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

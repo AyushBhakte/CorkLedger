@@ -4,5 +4,7 @@ public enum MovementType {
     STOCK_IN,
     SALE,
     DAMAGED,
-    ADJUSTMENT
+    ADJUSTMENT,
+    RETURN_IN,
+    CANCEL_RESTORE
 }

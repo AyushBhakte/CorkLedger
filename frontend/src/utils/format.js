@@ -40,3 +40,31 @@ export const CATEGORIES = [
   'TEQUILA',
   'OTHER',
 ];
+
+export function buildWhatsAppBillUrl(shopName, sale, customPhone) {
+  const raw = String(customPhone || sale?.customerPhone || '').replace(/\D/g, '');
+  const phone = raw.length === 10 ? `91${raw}` : raw;
+  const lines = [
+    `*${shopName || 'Wine Shop'}*`,
+    `Bill: ${sale.invoiceNumber}`,
+    `Date: ${formatDateTime(sale.createdAt)}`,
+    '--------------------',
+  ];
+  if (Array.isArray(sale.items) && sale.items.length > 0) {
+    sale.items.forEach((it) => {
+      const qty = it.quantity || 1;
+      const amt = it.lineMrp ?? Number(it.unitMrp || 0) * qty;
+      lines.push(`${it.brandName} ${it.productName} (${it.volumeMl}ml) x${qty} — ${formatINR(amt)}`);
+    });
+    lines.push('--------------------');
+  }
+  const net = sale.netMrpAmount ?? sale.totalMrpAmount;
+  lines.push(`*Total Paid (MRP): ${formatINR(net)}*`);
+  lines.push(`Payment: ${sale.paymentMethod}`);
+  if (sale.status && sale.status !== 'COMPLETED') {
+    lines.push(`Status: ${String(sale.status).replace(/_/g, ' ')}`);
+  }
+  lines.push('All taxes included in MRP. Thank you!');
+  const text = encodeURIComponent(lines.join('\n'));
+  return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+}

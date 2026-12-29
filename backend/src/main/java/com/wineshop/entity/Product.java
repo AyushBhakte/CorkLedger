@@ -1,6 +1,7 @@
 package com.wineshop.entity;
 
 import com.wineshop.entity.enums.AccountStatus;
+import com.wineshop.entity.enums.TrackingMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,6 +47,13 @@ public class Product {
 
     @Column(name = "ean_barcode", length = 50)
     private String eanBarcode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tracking_mode", nullable = false, columnDefinition = "ENUM('QR_UNIT','BULK_BARCODE')")
+    private TrackingMode trackingMode = TrackingMode.QR_UNIT;
+
+    @Column(name = "bulk_quantity", nullable = false)
+    private Integer bulkQuantity = 0;
 
     @Column(name = "purchase_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal purchasePrice;
@@ -127,6 +135,22 @@ public class Product {
 
     public void setEanBarcode(String eanBarcode) {
         this.eanBarcode = eanBarcode;
+    }
+
+    public TrackingMode getTrackingMode() {
+        return trackingMode;
+    }
+
+    public void setTrackingMode(TrackingMode trackingMode) {
+        this.trackingMode = trackingMode;
+    }
+
+    public Integer getBulkQuantity() {
+        return bulkQuantity;
+    }
+
+    public void setBulkQuantity(Integer bulkQuantity) {
+        this.bulkQuantity = bulkQuantity;
     }
 
     public BigDecimal getPurchasePrice() {

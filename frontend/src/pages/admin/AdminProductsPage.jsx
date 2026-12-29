@@ -11,6 +11,8 @@ const EMPTY_FORM = {
   category: 'WINE',
   volumeMl: 750,
   eanBarcode: '',
+  trackingMode: 'QR_UNIT',
+  bulkQuantity: 0,
   purchasePrice: '',
   mrpPrice: '',
   lowStockThreshold: '',
@@ -67,6 +69,8 @@ export default function AdminProductsPage() {
       category: p.category,
       volumeMl: p.volumeMl,
       eanBarcode: p.eanBarcode || '',
+      trackingMode: p.trackingMode || 'QR_UNIT',
+      bulkQuantity: p.bulkQuantity ?? 0,
       purchasePrice: p.purchasePrice,
       mrpPrice: p.mrpPrice,
       lowStockThreshold: p.lowStockThreshold ?? '',
@@ -83,6 +87,8 @@ export default function AdminProductsPage() {
       category: form.category,
       volumeMl: Number(form.volumeMl),
       eanBarcode: form.eanBarcode.trim() || null,
+      trackingMode: form.trackingMode,
+      bulkQuantity: form.trackingMode === 'BULK_BARCODE' ? Number(form.bulkQuantity || 0) : 0,
       purchasePrice: Number(form.purchasePrice),
       mrpPrice: Number(form.mrpPrice),
       lowStockThreshold: form.lowStockThreshold === '' ? null : Number(form.lowStockThreshold),
@@ -178,7 +184,10 @@ export default function AdminProductsPage() {
                     <tr key={p.id}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{p.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{p.brandName}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
+                          <span>{p.brandName}</span>
+                          {p.trackingMode === 'BULK_BARCODE' && <span className="badge badge-info">Barcode Qty</span>}
+                        </div>
                       </td>
                       <td>{p.category}</td>
                       <td className="right tabular">{p.volumeMl} ml</td>
@@ -293,12 +302,36 @@ export default function AdminProductsPage() {
                   />
                 </div>
                 <div className="field">
-                  <label>EAN Barcode (optional shared barcode)</label>
+                  <label>Stock Tracking Mode</label>
+                  <select
+                    className="select"
+                    value={form.trackingMode}
+                    onChange={(e) => setForm({ ...form, trackingMode: e.target.value })}
+                  >
+                    <option value="QR_UNIT">Individual QR per bottle (Wine / Whisky)</option>
+                    <option value="BULK_BARCODE">Company Barcode + Qty (Beer / Cans)</option>
+                  </select>
+                </div>
+                {form.trackingMode === 'BULK_BARCODE' && (
+                  <div className="field">
+                    <label>Bulk Stock Quantity</label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="input"
+                      value={form.bulkQuantity}
+                      onChange={(e) => setForm({ ...form, bulkQuantity: e.target.value })}
+                    />
+                  </div>
+                )}
+                <div className="field">
+                  <label>EAN Barcode {form.trackingMode === 'BULK_BARCODE' ? '(used to scan at POS) *' : '(optional)'}</label>
                   <input
                     type="text"
                     className="input"
                     value={form.eanBarcode}
                     onChange={(e) => setForm({ ...form, eanBarcode: e.target.value })}
+                    required={form.trackingMode === 'BULK_BARCODE'}
                   />
                 </div>
                 <div className="field">

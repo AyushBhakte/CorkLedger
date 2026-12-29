@@ -1,6 +1,7 @@
 package com.wineshop.entity;
 
 import com.wineshop.entity.enums.PaymentMethod;
+import com.wineshop.entity.enums.SaleStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -35,6 +36,9 @@ public class Sale {
     @JoinColumn(name = "seller_id", nullable = false)
     private User seller;
 
+    @Column(name = "customer_phone", length = 20)
+    private String customerPhone;
+
     @Column(name = "total_bottles", nullable = false)
     private Integer totalBottles;
 
@@ -50,9 +54,35 @@ public class Sale {
     @Column(name = "total_mrp_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalMrpAmount;
 
+    @Column(name = "refunded_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal refundedAmount = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
-    @Column(name = "payment_method", nullable = false, columnDefinition = "ENUM('CASH','UPI','CARD')")
+    @Column(name = "status", nullable = false, columnDefinition = "ENUM('COMPLETED','PARTIALLY_RETURNED','CANCELLED')")
+    private SaleStatus status = SaleStatus.COMPLETED;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, columnDefinition = "ENUM('CASH','UPI','CARD','SPLIT')")
     private PaymentMethod paymentMethod;
+
+    @Column(name = "cash_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal cashAmount = BigDecimal.ZERO;
+
+    @Column(name = "upi_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal upiAmount = BigDecimal.ZERO;
+
+    @Column(name = "card_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal cardAmount = BigDecimal.ZERO;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancelled_by")
+    private User cancelledBy;
+
+    @Column(name = "cancel_reason", length = 255)
+    private String cancelReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -99,6 +129,14 @@ public class Sale {
         this.seller = seller;
     }
 
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
+    }
+
     public Integer getTotalBottles() {
         return totalBottles;
     }
@@ -139,12 +177,76 @@ public class Sale {
         this.totalMrpAmount = totalMrpAmount;
     }
 
+    public BigDecimal getRefundedAmount() {
+        return refundedAmount;
+    }
+
+    public void setRefundedAmount(BigDecimal refundedAmount) {
+        this.refundedAmount = refundedAmount;
+    }
+
+    public SaleStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(SaleStatus status) {
+        this.status = status;
+    }
+
     public PaymentMethod getPaymentMethod() {
         return paymentMethod;
     }
 
     public void setPaymentMethod(PaymentMethod paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public BigDecimal getCashAmount() {
+        return cashAmount;
+    }
+
+    public void setCashAmount(BigDecimal cashAmount) {
+        this.cashAmount = cashAmount;
+    }
+
+    public BigDecimal getUpiAmount() {
+        return upiAmount;
+    }
+
+    public void setUpiAmount(BigDecimal upiAmount) {
+        this.upiAmount = upiAmount;
+    }
+
+    public BigDecimal getCardAmount() {
+        return cardAmount;
+    }
+
+    public void setCardAmount(BigDecimal cardAmount) {
+        this.cardAmount = cardAmount;
+    }
+
+    public LocalDateTime getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public void setCancelledAt(LocalDateTime cancelledAt) {
+        this.cancelledAt = cancelledAt;
+    }
+
+    public User getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public void setCancelledBy(User cancelledBy) {
+        this.cancelledBy = cancelledBy;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public void setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
     }
 
     public LocalDateTime getCreatedAt() {

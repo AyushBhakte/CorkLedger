@@ -54,7 +54,7 @@ export default function AdminBottlesPage() {
   // Scanner modal
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerTarget, setScannerTarget] = useState('single');
-  const [lastScanMsg, setLastScanMsg] = useState('');
+  const [lastScanMsg, setLastScanMsg] = useState(null);
 
   // Bulk QR registration
   const [bulkText, setBulkText] = useState('');
@@ -187,15 +187,16 @@ export default function AdminBottlesPage() {
 
   const handleScanned = async (code) => {
     if (scannerTarget === 'bulk') {
-      if (bulkLines.includes(code)) {
-        setLastScanMsg(`Duplicate skipped: ${code}`);
+      const currentLines = bulkText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (currentLines.includes(code)) {
+        setLastScanMsg({ type: 'warning', text: `Already in list (skipped): ${code}` });
         toast.warning(`Already in batch: ${code}`);
         return;
       }
       try {
         const check = await api.get('/admin/bottles/check-qr', { params: { qr: code } });
         if (check.data.exists) {
-          setLastScanMsg(`Already registered in DB: ${code}`);
+          setLastScanMsg({ type: 'error', text: `Already registered in shop: ${code}` });
           toast.warning(`Already registered: ${code}`);
           return;
         }
@@ -203,7 +204,7 @@ export default function AdminBottlesPage() {
         // Still allow user to inspect on submit
       }
       setBulkText((prev) => (prev.trim() ? `${prev.trim()}\n${code}` : code));
-      setLastScanMsg(`Added: ${code}`);
+      setLastScanMsg({ type: 'success', text: `Added: ${code}` });
       toast.success(`Added QR: ${code}`);
       return;
     }
@@ -212,13 +213,13 @@ export default function AdminBottlesPage() {
     if (autoRegisterOnScan && selectedProductId) {
       try {
         await registerOne(code, singleNote);
-        setLastScanMsg(`Registered: ${code}`);
+        setLastScanMsg({ type: 'success', text: `Registered: ${code}` });
         toast.success(`Registered bottle: ${code}`);
         setSingleQr('');
         setQrCheck(null);
       } catch (err) {
         const msg = getErrorMessage(err);
-        setLastScanMsg(msg);
+        setLastScanMsg({ type: 'error', text: msg });
         toast.error(msg);
       }
       return;
@@ -483,7 +484,7 @@ export default function AdminBottlesPage() {
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => {
-                    setLastScanMsg('');
+                    setLastScanMsg(null);
                     setScannerTarget('single');
                     setScannerOpen(true);
                   }}
@@ -546,7 +547,7 @@ export default function AdminBottlesPage() {
                   className="btn btn-primary btn-sm"
                   disabled={!selectedProductId}
                   onClick={() => {
-                    setLastScanMsg('');
+                    setLastScanMsg(null);
                     setScannerTarget('bulk');
                     setScannerOpen(true);
                   }}
@@ -731,13 +732,24 @@ export default function AdminBottlesPage() {
         open={scannerOpen}
         title={
           scannerTarget === 'bulk'
-            ? 'Continuous Crate Scan'
+            ? 'Bulk / Continuous Scan'
             : autoRegisterOnScan
             ? 'Fast Auto-Register Scan'
             : 'Scan Bottle QR Code'
         }
         continuous={scannerTarget === 'bulk' || autoRegisterOnScan}
         scannedCount={scannerTarget === 'bulk' ? bulkLines.length : bottles.length}
+        scannedSummary={scannerTarget === 'bulk' ? 'Review list & click Register after Done' : ''}
+        scannedItems={
+          scannerTarget === 'bulk'
+            ? bulkLines.map((qr) => ({ key: qr, label: qr }))
+            : []
+        }
+        onRemoveItem={
+          scannerTarget === 'bulk'
+            ? (qr) => setBulkText((prev) => prev.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && l !== qr).join('\n'))
+            : undefined
+        }
         lastFeedback={lastScanMsg}
         onScan={handleScanned}
         onClose={() => setScannerOpen(false)}

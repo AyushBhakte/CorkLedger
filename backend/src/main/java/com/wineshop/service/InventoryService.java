@@ -7,6 +7,7 @@ import com.wineshop.entity.enums.AccountStatus;
 import com.wineshop.entity.enums.BottleStatus;
 import com.wineshop.entity.enums.MovementType;
 import com.wineshop.repository.BottleRepository;
+import com.wineshop.repository.ProductRepository;
 import com.wineshop.repository.StockMovementRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,25 +22,30 @@ import org.springframework.transaction.annotation.Transactional;
 public class InventoryService {
 
     private final BottleRepository bottleRepository;
+    private final ProductRepository productRepository;
     private final ProductService productService;
     private final StockMovementRepository stockMovementRepository;
 
     public InventoryService(
             BottleRepository bottleRepository,
+            ProductRepository productRepository,
             ProductService productService,
             StockMovementRepository stockMovementRepository) {
         this.bottleRepository = bottleRepository;
+        this.productRepository = productRepository;
         this.productService = productService;
         this.stockMovementRepository = stockMovementRepository;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> getSummary() {
-        long available = bottleRepository.countByStatus(BottleStatus.AVAILABLE);
+        long bulkAvailable = productRepository.sumAllBulkQuantity();
+        long available = bottleRepository.countByStatus(BottleStatus.AVAILABLE) + bulkAvailable;
         long sold = bottleRepository.countByStatus(BottleStatus.SOLD);
         long damaged = bottleRepository.countByStatus(BottleStatus.DAMAGED);
         Map<String, Long> summary = new LinkedHashMap<>();
         summary.put("available", available);
+        summary.put("bulkAvailable", bulkAvailable);
         summary.put("sold", sold);
         summary.put("damaged", damaged);
         summary.put("total", available + sold + damaged);
@@ -61,6 +67,15 @@ public class InventoryService {
             if (status == BottleStatus.AVAILABLE) arr[0] = count;
             else if (status == BottleStatus.SOLD) arr[1] = count;
             else if (status == BottleStatus.DAMAGED) arr[2] = count;
+        }
+        // Include bulk barcode product stock (e.g., beer) in brand totals
+        for (var p : productRepository.searchProducts(null, null, AccountStatus.ACTIVE)) {
+            if (p.getTrackingMode() == com.wineshop.entity.enums.TrackingMode.BULK_BARCODE) {
+                Long brandId = p.getBrand().getId();
+                names.put(brandId, p.getBrand().getName());
+                long[] arr = counts.computeIfAbsent(brandId, k -> new long[]{0, 0, 0});
+                arr[0] += p.getBulkQuantity() == null ? 0 : p.getBulkQuantity();
+            }
         }
         return counts.entrySet().stream()
                 .map(e -> new BrandInventoryResponse(

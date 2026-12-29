@@ -1,5 +1,6 @@
 package com.wineshop.dto.request;
 
+import com.wineshop.entity.enums.TrackingMode;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
@@ -28,6 +29,11 @@ public class ProductRequest {
 
     @Size(max = 50)
     private String eanBarcode;
+
+    private TrackingMode trackingMode = TrackingMode.QR_UNIT;
+
+    @Min(value = 0, message = "Bulk stock quantity cannot be negative.")
+    private Integer bulkQuantity = 0;
 
     @NotNull(message = "Purchase price is required.")
     @DecimalMin(value = "0.00", message = "Purchase price cannot be negative.")
@@ -80,6 +86,22 @@ public class ProductRequest {
 
     public void setEanBarcode(String eanBarcode) {
         this.eanBarcode = eanBarcode;
+    }
+
+    public TrackingMode getTrackingMode() {
+        return trackingMode;
+    }
+
+    public void setTrackingMode(TrackingMode trackingMode) {
+        this.trackingMode = trackingMode;
+    }
+
+    public Integer getBulkQuantity() {
+        return bulkQuantity;
+    }
+
+    public void setBulkQuantity(Integer bulkQuantity) {
+        this.bulkQuantity = bulkQuantity;
     }
 
     public BigDecimal getPurchasePrice() {

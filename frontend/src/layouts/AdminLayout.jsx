@@ -8,10 +8,13 @@ import {
   Menu,
   Package,
   QrCode,
+  RotateCcw,
   ScanLine,
   Settings,
+  ShoppingBag,
   Tag,
   Users,
+  Wallet,
   Wine,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -23,7 +26,10 @@ const ADMIN_NAV = [
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/bottles', label: 'Bottles & QR', icon: QrCode },
   { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { to: '/admin/purchases', label: 'Purchases', icon: ShoppingBag },
   { to: '/admin/pos', label: 'Scan & Bill (POS)', icon: ScanLine },
+  { to: '/admin/returns', label: 'Returns & Cancels', icon: RotateCcw },
+  { to: '/admin/day-closing', label: 'Day Closing', icon: Wallet },
   { to: '/admin/reports', label: 'Sales & Reports', icon: BarChart3 },
   { to: '/admin/sellers', label: 'Sellers', icon: Users },
   { to: '/admin/settings', label: 'Shop Settings', icon: Settings },
@@ -55,7 +61,7 @@ export default function AdminLayout() {
           </div>
           <div>
             <div className="sidebar-brand-title">{shopName}</div>
-            <div className="sidebar-brand-sub">Admin Console</div>
+            <div className="sidebar-brand-sub">CorkLedger · Admin</div>
           </div>
         </div>
         <nav className="sidebar-nav">

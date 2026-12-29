@@ -2,18 +2,20 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import api from '../api/client';
 import { useAuth } from './AuthContext';
 
-const ShopContext = createContext({ shopName: 'Wine Shop', shopAddress: '', updateShopInfo: () => {} });
+const ShopContext = createContext({ shopName: 'CorkLedger', shopAddress: '', updateShopInfo: () => {} });
 
 export function ShopProvider({ children }) {
   const { user } = useAuth();
-  const [shopName, setShopName] = useState('Wine Shop');
+  const [shopName, setShopName] = useState('CorkLedger');
   const [shopAddress, setShopAddress] = useState('');
 
   const applyShop = useCallback((name, address = '') => {
-    const cleanName = (name || '').trim() || 'Wine Shop';
+    const cleanName = (name || '').trim() || 'CorkLedger';
     setShopName(cleanName);
     setShopAddress(address || '');
-    document.title = `${cleanName} — Inventory & Billing`;
+    document.title = cleanName === 'CorkLedger'
+      ? 'CorkLedger — Wine & Beer Billing'
+      : `${cleanName} — CorkLedger`;
   }, []);
 
   const loadShopInfo = useCallback(async () => {

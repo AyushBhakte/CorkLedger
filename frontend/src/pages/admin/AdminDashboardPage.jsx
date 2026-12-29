@@ -21,7 +21,6 @@ import {
 } from 'recharts';
 import api, { getErrorMessage } from '../../api/client';
 import { LoadingSpinner } from '../../components/CommonUI';
-import { CountUp } from '../../components/motion';
 import { formatINR } from '../../utils/format';
 import { useToast } from '../../context/ToastContext';
 
@@ -97,7 +96,7 @@ export default function AdminDashboardPage() {
                 <Icon size={15} />
               </div>
               <div className="kpi-value">
-                <CountUp value={k.value} format={k.money ? formatINR : undefined} />
+                {k.money ? formatINR(k.value) : Number(k.value ?? 0).toLocaleString('en-IN')}
               </div>
               {k.sub && <div className="kpi-sub">{k.sub}</div>}
             </div>

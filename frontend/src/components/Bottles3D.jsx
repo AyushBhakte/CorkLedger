@@ -17,11 +17,11 @@ function makeLabel(name) {
   g.lineWidth = 5;
   g.textAlign = 'center';
   for (const x of [0, 512]) {
-    g.strokeRect(x + 40, 30, 432, 324);
-    g.font = "700 76px 'Bricolage Grotesque Variable', sans-serif";
-    g.fillText(name, x + 256, 185, 390);
-    g.font = "500 34px 'Figtree Variable', sans-serif";
-    g.fillText('Reserve · 750 ml', x + 256, 255);
+    g.strokeRect(x + 48, 34, 416, 316);
+    g.font = "700 58px 'Bricolage Grotesque Variable', sans-serif";
+    g.fillText(name, x + 256, 182, 310);
+    g.font = "500 32px 'Figtree Variable', sans-serif";
+    g.fillText('Reserve · 750 ml', x + 256, 248);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

@@ -40,7 +40,7 @@ public class DataSeeder implements ApplicationRunner {
             @Value("${app.seed.admin-name:Shop Owner}") String adminName,
             @Value("${app.seed.admin-email:admin@wineshop.local}") String adminEmail,
             @Value("${app.seed.admin-password:}") String adminPassword,
-            @Value("${app.seed.shop-name:Heritage Wine Shop}") String shopName,
+            @Value("${app.seed.shop-name:CorkLedger}") String shopName,
             @Value("${app.seed.shop-address:Main Market Road, India}") String shopAddress) {
         this.shopSettingsRepository = shopSettingsRepository;
         this.userRepository = userRepository;

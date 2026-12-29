@@ -12,6 +12,9 @@ import AdminBrandsPage from './pages/admin/AdminBrandsPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminBottlesPage from './pages/admin/AdminBottlesPage';
 import AdminInventoryPage from './pages/admin/AdminInventoryPage';
+import AdminPurchasesPage from './pages/admin/AdminPurchasesPage';
+import AdminReturnsPage from './pages/admin/AdminReturnsPage';
+import AdminDayClosingPage from './pages/admin/AdminDayClosingPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminSellersPage from './pages/admin/AdminSellersPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
@@ -62,6 +65,9 @@ export default function App() {
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="bottles" element={<AdminBottlesPage />} />
             <Route path="inventory" element={<AdminInventoryPage />} />
+            <Route path="purchases" element={<AdminPurchasesPage />} />
+            <Route path="returns" element={<AdminReturnsPage />} />
+            <Route path="day-closing" element={<AdminDayClosingPage />} />
             <Route path="pos" element={<SellerScanBillingPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="sellers" element={<AdminSellersPage />} />

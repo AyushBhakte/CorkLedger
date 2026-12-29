@@ -1,15 +1,19 @@
 package com.wineshop.controller;
 
 import com.wineshop.dto.request.CheckoutRequest;
+import com.wineshop.dto.request.ReturnRequestCreateDto;
 import com.wineshop.dto.response.BottleResponse;
 import com.wineshop.dto.response.BrandInventoryResponse;
 import com.wineshop.dto.response.ProductResponse;
+import com.wineshop.dto.response.ReturnRequestResponse;
+import com.wineshop.dto.response.SaleLookupResponse;
 import com.wineshop.dto.response.SaleResponse;
 import com.wineshop.dto.response.SellerDashboardResponse;
 import com.wineshop.dto.response.ShopSettingsResponse;
 import com.wineshop.security.SecurityUtils;
 import com.wineshop.service.InventoryService;
 import com.wineshop.service.ReportService;
+import com.wineshop.service.ReturnRequestService;
 import com.wineshop.service.SaleService;
 import com.wineshop.service.ShopSettingsService;
 import jakarta.validation.Valid;
@@ -29,16 +33,19 @@ public class SellerController {
     private final ReportService reportService;
     private final InventoryService inventoryService;
     private final SaleService saleService;
+    private final ReturnRequestService returnRequestService;
     private final ShopSettingsService shopSettingsService;
 
     public SellerController(
             ReportService reportService,
             InventoryService inventoryService,
             SaleService saleService,
+            ReturnRequestService returnRequestService,
             ShopSettingsService shopSettingsService) {
         this.reportService = reportService;
         this.inventoryService = inventoryService;
         this.saleService = saleService;
+        this.returnRequestService = returnRequestService;
         this.shopSettingsService = shopSettingsService;
     }
 
@@ -71,6 +78,24 @@ public class SellerController {
         return saleService.lookupBottleForSale(qr);
     }
 
+    @GetMapping("/lookup")
+    public SaleLookupResponse lookupCode(@RequestParam String code) {
+        return saleService.lookupCodeForSale(code);
+    }
+
+    @GetMapping("/returns")
+    public List<ReturnRequestResponse> myReturns() {
+        Long sellerId = SecurityUtils.getCurrentUser().getId();
+        return returnRequestService.listForSeller(sellerId);
+    }
+
+    @PostMapping("/returns")
+    public ResponseEntity<ReturnRequestResponse> submitReturn(@Valid @RequestBody ReturnRequestCreateDto request) {
+        Long sellerId = SecurityUtils.getCurrentUser().getId();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(returnRequestService.createSellerRequest(request, sellerId));
+    }
+
     @PostMapping("/sales")
     public ResponseEntity<SaleResponse> checkout(@Valid @RequestBody CheckoutRequest request) {
         Long sellerId = SecurityUtils.getCurrentUser().getId();
@@ -95,14 +120,15 @@ public class SellerController {
     }
 
     @GetMapping("/sales/{id}/receipt")
-    public ResponseEntity<byte[]> mySaleReceipt(@PathVariable Long id) {
+    public ResponseEntity<byte[]> mySaleReceipt(
+            @PathVariable Long id, @RequestParam(defaultValue = "a5") String format) {
         var user = SecurityUtils.getCurrentUser();
         byte[] pdf = (user.getRole() == com.wineshop.entity.enums.Role.ADMIN)
-                ? saleService.generateReceiptPdfForAdmin(id)
-                : saleService.generateReceiptPdfForSeller(id, user.getId());
+                ? saleService.generateReceiptPdfForAdmin(id, format)
+                : saleService.generateReceiptPdfForSeller(id, user.getId(), format);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=invoice-" + id + ".pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=invoice-" + id + "-" + format + ".pdf")
                 .body(pdf);
     }
 }

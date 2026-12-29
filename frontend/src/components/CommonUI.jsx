@@ -12,10 +12,20 @@ export function LoadingSpinner({ label = 'Loading...' }) {
 export function StatusBadge({ value }) {
   const v = String(value || '').toUpperCase();
   let cls = 'badge-neutral';
-  if (v === 'ACTIVE' || v === 'AVAILABLE' || v === 'STOCK_IN') cls = 'badge-success';
-  else if (v === 'SOLD' || v === 'SALE' || v === 'INACTIVE' || v === 'DAMAGED') cls = 'badge-danger';
-  else if (v === 'LOW' || v === 'SHOP_GENERATED' || v === 'ADJUSTMENT') cls = 'badge-warning';
-  else if (v === 'MANUFACTURER' || v === 'UPI' || v === 'CARD') cls = 'badge-info';
+  if (
+    v === 'ACTIVE' || v === 'AVAILABLE' || v === 'STOCK_IN' ||
+    v === 'COMPLETED' || v === 'APPROVED' || v === 'PAID' ||
+    v === 'RETURN_IN' || v === 'CANCEL_RESTORE'
+  ) cls = 'badge-success';
+  else if (
+    v === 'SOLD' || v === 'SALE' || v === 'INACTIVE' || v === 'DAMAGED' ||
+    v === 'CANCELLED' || v === 'REJECTED' || v === 'DAMAGED_RETURN'
+  ) cls = 'badge-danger';
+  else if (
+    v === 'LOW' || v === 'SHOP_GENERATED' || v === 'ADJUSTMENT' ||
+    v === 'PENDING' || v === 'PARTIALLY_RETURNED' || v === 'PARTIAL' || v === 'RETURNED'
+  ) cls = 'badge-warning';
+  else if (v === 'MANUFACTURER' || v === 'UPI' || v === 'CARD' || v === 'SPLIT' || v === 'BULK_BARCODE' || v === 'QR_UNIT') cls = 'badge-info';
 
   const label = v.replace(/_/g, ' ');
   return <span className={`badge ${cls}`}>{label}</span>;

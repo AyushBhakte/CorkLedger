@@ -1,5 +1,6 @@
 package com.wineshop.dto.response;
 
+import com.wineshop.entity.Product;
 import com.wineshop.entity.StockMovement;
 import com.wineshop.entity.enums.MovementType;
 import java.time.LocalDateTime;
@@ -8,7 +9,9 @@ public class StockMovementResponse {
 
     private Long id;
     private Long bottleId;
+    private Long productId;
     private String qrCode;
+    private int quantity;
     private String brandName;
     private String productName;
     private Integer volumeMl;
@@ -21,11 +24,16 @@ public class StockMovementResponse {
     public static StockMovementResponse fromEntity(StockMovement m) {
         StockMovementResponse dto = new StockMovementResponse();
         dto.id = m.getId();
-        dto.bottleId = m.getBottle().getId();
-        dto.qrCode = m.getBottle().getQrCode();
-        dto.brandName = m.getBottle().getProduct().getBrand().getName();
-        dto.productName = m.getBottle().getProduct().getName();
-        dto.volumeMl = m.getBottle().getProduct().getVolumeMl();
+        Product p = m.getProduct() != null
+                ? m.getProduct()
+                : (m.getBottle() != null ? m.getBottle().getProduct() : null);
+        dto.bottleId = m.getBottle() != null ? m.getBottle().getId() : null;
+        dto.productId = p != null ? p.getId() : null;
+        dto.qrCode = m.getBottle() != null ? m.getBottle().getQrCode() : (p != null ? p.getEanBarcode() : null);
+        dto.quantity = m.getQuantity() == null ? 1 : m.getQuantity();
+        dto.brandName = p != null ? p.getBrand().getName() : "";
+        dto.productName = p != null ? p.getName() : "";
+        dto.volumeMl = p != null ? p.getVolumeMl() : 0;
         dto.movementType = m.getMovementType();
         dto.invoiceNumber = m.getSale() != null ? m.getSale().getInvoiceNumber() : null;
         dto.performedByName = m.getPerformedBy().getFullName();
@@ -34,47 +42,17 @@ public class StockMovementResponse {
         return dto;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Long getBottleId() {
-        return bottleId;
-    }
-
-    public String getQrCode() {
-        return qrCode;
-    }
-
-    public String getBrandName() {
-        return brandName;
-    }
-
-    public String getProductName() {
-        return productName;
-    }
-
-    public Integer getVolumeMl() {
-        return volumeMl;
-    }
-
-    public MovementType getMovementType() {
-        return movementType;
-    }
-
-    public String getInvoiceNumber() {
-        return invoiceNumber;
-    }
-
-    public String getPerformedByName() {
-        return performedByName;
-    }
-
-    public String getNote() {
-        return note;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+    public Long getId() { return id; }
+    public Long getBottleId() { return bottleId; }
+    public Long getProductId() { return productId; }
+    public String getQrCode() { return qrCode; }
+    public int getQuantity() { return quantity; }
+    public String getBrandName() { return brandName; }
+    public String getProductName() { return productName; }
+    public Integer getVolumeMl() { return volumeMl; }
+    public MovementType getMovementType() { return movementType; }
+    public String getInvoiceNumber() { return invoiceNumber; }
+    public String getPerformedByName() { return performedByName; }
+    public String getNote() { return note; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

@@ -2,6 +2,7 @@ package com.wineshop.dto.response;
 
 import com.wineshop.entity.Product;
 import com.wineshop.entity.enums.AccountStatus;
+import com.wineshop.entity.enums.TrackingMode;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -14,6 +15,8 @@ public class ProductResponse {
     private String category;
     private Integer volumeMl;
     private String eanBarcode;
+    private TrackingMode trackingMode;
+    private int bulkQuantity;
     private BigDecimal purchasePrice;
     private BigDecimal mrpPrice;
     private Integer lowStockThreshold;
@@ -41,16 +44,20 @@ public class ProductResponse {
         dto.category = p.getCategory();
         dto.volumeMl = p.getVolumeMl();
         dto.eanBarcode = p.getEanBarcode();
+        dto.trackingMode = p.getTrackingMode();
+        dto.bulkQuantity = p.getBulkQuantity() == null ? 0 : p.getBulkQuantity();
         dto.purchasePrice = includePurchasePrice ? p.getPurchasePrice() : null;
         dto.mrpPrice = p.getMrpPrice();
         dto.lowStockThreshold = p.getLowStockThreshold();
         dto.effectiveLowStockThreshold = p.getLowStockThreshold() != null
                 ? p.getLowStockThreshold()
                 : defaultThreshold;
-        dto.availableQuantity = availableQty;
+        dto.availableQuantity = p.getTrackingMode() == TrackingMode.BULK_BARCODE
+                ? (p.getBulkQuantity() == null ? 0 : p.getBulkQuantity())
+                : availableQty;
         dto.soldQuantity = soldQty;
         dto.damagedQuantity = damagedQty;
-        dto.lowStock = p.getStatus() == AccountStatus.ACTIVE && availableQty <= dto.effectiveLowStockThreshold;
+        dto.lowStock = p.getStatus() == AccountStatus.ACTIVE && dto.availableQuantity <= dto.effectiveLowStockThreshold;
         dto.status = p.getStatus();
         dto.createdAt = p.getCreatedAt();
         dto.updatedAt = p.getUpdatedAt();
@@ -83,6 +90,14 @@ public class ProductResponse {
 
     public String getEanBarcode() {
         return eanBarcode;
+    }
+
+    public TrackingMode getTrackingMode() {
+        return trackingMode;
+    }
+
+    public int getBulkQuantity() {
+        return bulkQuantity;
     }
 
     public BigDecimal getPurchasePrice() {

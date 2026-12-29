@@ -166,6 +166,8 @@ public class BottleService {
 
         StockMovement movement = new StockMovement();
         movement.setBottle(bottle);
+        movement.setProduct(bottle.getProduct());
+        movement.setQuantity(1);
         movement.setMovementType(MovementType.DAMAGED);
         movement.setPerformedBy(admin);
         movement.setNote(note != null && !note.isBlank() ? note.trim() : "Marked as damaged/broken");
@@ -186,6 +188,8 @@ public class BottleService {
 
         StockMovement movement = new StockMovement();
         movement.setBottle(saved);
+        movement.setProduct(product);
+        movement.setQuantity(1);
         movement.setMovementType(MovementType.STOCK_IN);
         movement.setPerformedBy(admin);
         movement.setNote(note);

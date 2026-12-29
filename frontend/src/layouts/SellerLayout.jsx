@@ -37,7 +37,7 @@ export default function SellerLayout() {
           </div>
           <div>
             <div className="sidebar-brand-title">{shopName}</div>
-            <div className="sidebar-brand-sub">Seller Counter</div>
+            <div className="sidebar-brand-sub">CorkLedger · Counter</div>
           </div>
         </div>
         <nav className="sidebar-nav">

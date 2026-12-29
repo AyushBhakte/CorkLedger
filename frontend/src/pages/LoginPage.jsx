@@ -110,12 +110,12 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
   return (
     <div className="login-page">
       <header className="login-head">
-        <strong>{shopName}</strong>
-        <span>For shop staff only</span>
+        <strong>CorkLedger</strong>
+        <span>{shopName && shopName !== 'CorkLedger' ? `${shopName} · Staff Login` : 'For shop staff only'}</span>
       </header>
-      <GiantName name={shopName.split(' ')[0]} />
+      <GiantName name="CorkLedger" />
       <Suspense fallback={<div className="bottle-stage" />}>
-        <Bottles3D name={shopName.split(' ')[0]} />
+        <Bottles3D name="CorkLedger" />
       </Suspense>
       <div className="login-tag">
         <h1>
@@ -229,12 +229,12 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
               }}
             >
               <div style={{ fontWeight: 700, color: 'var(--accent)', marginBottom: 6 }}>
-                Portfolio Demo Mode (browser storage)
+                Quick Preview Access
               </div>
               <div style={{ color: 'var(--text-secondary)', marginBottom: 8, lineHeight: 1.5 }}>
                 {isAdminPanel
-                  ? 'Admin: admin@wineshop.local / Admin@12345'
-                  : 'Seller: seller@wineshop.local / Seller@123'}
+                  ? 'Owner: admin@wineshop.local / Admin@12345'
+                  : 'Staff: seller@wineshop.local / Seller@123'}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
@@ -245,7 +245,7 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                     setPassword(isAdminPanel ? 'Admin@12345' : 'Seller@123');
                   }}
                 >
-                  Fill Demo Login
+                  {isAdminPanel ? 'Use Owner Account' : 'Use Staff Account'}
                 </button>
                 <button
                   type="button"
@@ -253,10 +253,10 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                   onClick={async () => {
                     const mod = await import('../api/demoAdapter');
                     mod.resetDemoData();
-                    toast.success('Demo sample data reset.');
+                    toast.success('Sample data reset.');
                   }}
                 >
-                  Reset Data
+                  Reset Sample Data
                 </button>
               </div>
             </div>
@@ -281,8 +281,7 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
               <form onSubmit={handleAdminReset}>
                 <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Enter your Admin email and the private <strong>ADMIN_RECOVERY_CODE</strong> configured in{' '}
-                    <span className="mono">backend/src/main/resources/application-dev.properties</span>.
+                    Enter your Owner email and your private <strong>Recovery Code</strong> (given to you during shop setup). If you forgot it, contact CorkLedger support.
                   </p>
                   {resetError && <div className="notice notice-error">{resetError}</div>}
                   {resetSuccess && <div className="notice notice-success">{resetSuccess}</div>}
@@ -303,7 +302,7 @@ export default function LoginPage({ defaultPanel = 'ADMIN' }) {
                     <input
                       type="password"
                       className="input"
-                      placeholder="Enter ADMIN_RECOVERY_CODE"
+                      placeholder="Enter your recovery code"
                       value={recoveryCode}
                       onChange={(e) => setRecoveryCode(e.target.value)}
                       required

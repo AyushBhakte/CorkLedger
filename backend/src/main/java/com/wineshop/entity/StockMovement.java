@@ -23,16 +23,23 @@ public class StockMovement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "bottle_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bottle_id")
     private Bottle bottle;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
+    private Product product;
+
+    @Column(name = "quantity", nullable = false)
+    private Integer quantity = 1;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sale_id")
     private Sale sale;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "movement_type", nullable = false, columnDefinition = "ENUM('STOCK_IN','SALE','DAMAGED','ADJUSTMENT')")
+    @Column(name = "movement_type", nullable = false, columnDefinition = "ENUM('STOCK_IN','SALE','DAMAGED','ADJUSTMENT','RETURN_IN','CANCEL_RESTORE')")
     private MovementType movementType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -69,6 +76,22 @@ public class StockMovement {
 
     public void setBottle(Bottle bottle) {
         this.bottle = bottle;
+    }
+
+    public Product getProduct() {
+        return product;
+    }
+
+    public void setProduct(Product product) {
+        this.product = product;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
     }
 
     public Sale getSale() {

@@ -1,5 +1,7 @@
 package com.wineshop.controller;
 
+import com.wineshop.dto.response.ExciseRegisterRowResponse;
+import com.wineshop.dto.response.ProfitReportResponse;
 import com.wineshop.dto.response.SaleResponse;
 import com.wineshop.dto.response.SalesAggregateResponse;
 import com.wineshop.service.ReportService;
@@ -38,11 +40,12 @@ public class AdminReportController {
     }
 
     @GetMapping("/sales/{id}/receipt")
-    public ResponseEntity<byte[]> saleReceipt(@PathVariable Long id) {
-        byte[] pdf = saleService.generateReceiptPdfForAdmin(id);
+    public ResponseEntity<byte[]> saleReceipt(
+            @PathVariable Long id, @RequestParam(defaultValue = "a5") String format) {
+        byte[] pdf = saleService.generateReceiptPdfForAdmin(id, format);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=invoice-" + id + ".pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=invoice-" + id + "-" + format + ".pdf")
                 .body(pdf);
     }
 
@@ -65,6 +68,20 @@ public class AdminReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return reportService.getSalesBySeller(from, to);
+    }
+
+    @GetMapping("/reports/profit")
+    public ProfitReportResponse profitReport(
+            @RequestParam(defaultValue = "day") String groupBy,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return reportService.getProfitReport(groupBy, from, to);
+    }
+
+    @GetMapping("/reports/excise-register")
+    public List<ExciseRegisterRowResponse> exciseRegister(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return reportService.getExciseDailyRegister(date);
     }
 
     @GetMapping("/reports/export/pdf")

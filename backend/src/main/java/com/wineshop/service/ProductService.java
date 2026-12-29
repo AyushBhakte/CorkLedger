@@ -6,6 +6,7 @@ import com.wineshop.entity.Brand;
 import com.wineshop.entity.Product;
 import com.wineshop.entity.enums.AccountStatus;
 import com.wineshop.entity.enums.BottleStatus;
+import com.wineshop.entity.enums.TrackingMode;
 import com.wineshop.exception.DuplicateResourceException;
 import com.wineshop.exception.ResourceNotFoundException;
 import com.wineshop.repository.BottleRepository;
@@ -76,6 +77,9 @@ public class ProductService {
         p.setCategory(request.getCategory().trim().toUpperCase());
         p.setVolumeMl(request.getVolumeMl());
         p.setEanBarcode(trimToNull(request.getEanBarcode()));
+        p.setTrackingMode(request.getTrackingMode() != null ? request.getTrackingMode() : TrackingMode.QR_UNIT);
+        p.setBulkQuantity(p.getTrackingMode() == TrackingMode.BULK_BARCODE && request.getBulkQuantity() != null
+                ? request.getBulkQuantity() : 0);
         p.setPurchasePrice(request.getPurchasePrice().setScale(2, RoundingMode.HALF_UP));
         p.setMrpPrice(request.getMrpPrice().setScale(2, RoundingMode.HALF_UP));
         p.setLowStockThreshold(request.getLowStockThreshold());
@@ -104,6 +108,12 @@ public class ProductService {
         p.setCategory(request.getCategory().trim().toUpperCase());
         p.setVolumeMl(request.getVolumeMl());
         p.setEanBarcode(trimToNull(request.getEanBarcode()));
+        if (request.getTrackingMode() != null) {
+            p.setTrackingMode(request.getTrackingMode());
+        }
+        if (p.getTrackingMode() == TrackingMode.BULK_BARCODE && request.getBulkQuantity() != null) {
+            p.setBulkQuantity(request.getBulkQuantity());
+        }
         p.setPurchasePrice(request.getPurchasePrice().setScale(2, RoundingMode.HALF_UP));
         p.setMrpPrice(request.getMrpPrice().setScale(2, RoundingMode.HALF_UP));
         p.setLowStockThreshold(request.getLowStockThreshold());

@@ -47,7 +47,7 @@ This enables `frontend/src/api/demoAdapter.js` (isolated browser `localStorage` 
 1. **MySQL 8 Database:** Create a managed MySQL 8 instance (Aiven, Railway, TiDB, RDS, etc.) and execute `database/schema.sql`.
 2. **Backend (Spring Boot + `backend/Dockerfile`):**
    - Root Directory: `backend` (uses `backend/Dockerfile`, exposes `PORT`).
-   - Set environment variables: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (48+ chars), `ADMIN_RECOVERY_CODE` (16+ chars or empty), `SEED_ENABLED=true` (first boot only, then `false`), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `CORS_ALLOWED_ORIGINS=https://wine-shop-management-system-bice.vercel.app`.
+   - Set environment variables: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (48+ chars), `ADMIN_RECOVERY_CODE` (16+ chars or empty), `SEED_ENABLED=true` (first boot only, then `false`), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `CORS_ALLOWED_ORIGINS=https://corkledger.vercel.app`.
 3. **Frontend (Vercel):**
    - Import the GitHub repository in Vercel.
    - Set **Root Directory** to **`frontend`** (`frontend/vercel.json` handles SPA rewrites and security headers automatically).

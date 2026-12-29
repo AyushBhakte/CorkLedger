@@ -1,6 +1,6 @@
-# Wine Shop Inventory & Billing Management System
+# CorkLedger — Wine & Beer Shop Inventory & Billing System
 
-**Live Portfolio Demo:** [wine-shop-management-system-bice.vercel.app](https://wine-shop-management-system-bice.vercel.app)  
+**Live Demo:** [corkledger.vercel.app](https://corkledger.vercel.app)  
 - **Admin Demo Login:** `admin@wineshop.local` / `Admin@12345`  
 - **Seller Demo Login:** `seller@wineshop.local` / `Seller@123`  
 *(Hosted on Vercel in isolated `VITE_DEMO_MODE=true` browser storage; full Spring Boot + MySQL 8 backend is included in `backend/` & `database/`.)*
@@ -124,4 +124,4 @@ Full results are recorded in [`test-report.txt`](test-report.txt):
 
 ## Project Description
 
-> **Wine Shop Inventory & Billing Management System** — Full-stack retail inventory and POS billing platform built with **React 18, Spring Boot 3.5, Spring Security (JWT), MySQL 8, ZXing, OpenPDF, and Apache POI**. Implemented bottle-level unique QR tracking (manufacturer and shop-generated printable stickers), continuous camera restocking, MRP tax-inclusive invoicing with historical price snapshots, `PESSIMISTIC_WRITE` atomic checkout preventing concurrent double-selling, role-based Admin/Seller access enforcement, login rate limiting, audit-logged stock movements, branded PDF/Excel reporting, and automated integration/smoke/load test suites.
+> **CorkLedger — Wine & Beer Shop Inventory & Billing System** — Full-stack retail inventory and POS billing platform built with **React 18, Spring Boot 3.5, Spring Security (JWT), MySQL 8, ZXing, OpenPDF, and Apache POI**. Implemented bottle-level unique QR tracking plus optional barcode+quantity mode for beer, continuous camera scanning for bulk registration and POS billing, MRP tax-inclusive invoicing with historical cost & price snapshots, `PESSIMISTIC_WRITE` atomic checkout preventing concurrent double-selling, bill cancellation & bottle returns with owner approval, day/month/brand profit reports, editable day closing, split payments (Cash/UPI/Card), `58mm`/`80mm` thermal & A5 PDF receipts, WhatsApp bill sharing, offline billing queue, supplier purchase entry, draft excise stock register, role-based Admin/Seller security, and automated integration/smoke/load tests.
